@@ -152,6 +152,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--y)}
 .note{font-size:13px;color:var(--mut)}
 .toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translate(-50%,-90px) scale(.8);background:var(--ink);color:var(--bg);padding:9px 18px 9px 12px;border-radius:22px;font-weight:700;font-size:14px;z-index:20;display:flex;align-items:center;gap:8px;transition:transform .45s var(--spring);box-shadow:0 10px 24px -12px #000a}
 .toast.on{transform:translate(-50%,0) scale(1)}
+.toast button{min-height:32px;padding:0 12px;background:var(--y);color:var(--yi);border-radius:12px;font-size:13px;margin-left:6px}
 .toast svg{width:20px;height:20px;stroke:var(--y);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24}
 .toast.on svg{animation:draw .4s .15s var(--out) forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
@@ -175,7 +176,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--y)}
   <button data-t="ajustes"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Ajustes</button>
 </nav>
 <div id="sheet" class="sheet" hidden></div>
-<div id="toast" class="toast"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Salvo</span></div>
+<div id="toast" class="toast"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Salvo</span><button id="undo" hidden>Desfazer</button></div>
 
 <script>
 {
@@ -217,7 +218,8 @@ let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S)S=seed();
 if(!S.fixas)Object.assign(S,seedMes());
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-let tt;const toast=(t='Salvo')=>{const e=$('toast');e.querySelector('span').textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1600)};
+let tt,undoFn=null;const toast=(t='Salvo',u)=>{const e=$('toast');e.querySelector('span').textContent=t;undoFn=u||null;$('undo').hidden=!u;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),u?4500:1600)};
+$('undo').onclick=()=>{if(undoFn){undoFn();undoFn=null}$('toast').classList.remove('on')};
 const burst=el=>{if(!el)return;el.classList.remove('burst');void el.offsetWidth;el.classList.add('burst')};
 const exTag=()=>S.exemplo?'<p class="ex st">Dados de exemplo. Apague em Ajustes.</p>':'';
 const head=(t,sub,p,n)=>`<div class="head st"><h1>${t}${sub?`<small>${sub}</small>`:''}</h1>${p?`<button class="rb" id="${p}" aria-label="Anterior">${IC.l}</button><button class="rb" id="${n}" aria-label="Próximo">${IC.r}</button>`:''}</div>`;
@@ -420,13 +422,13 @@ function rAjustes(mode){
   <div><label for="a-p">Adicional extra (%)</label><input id="a-p" type="number" value="${c.pct}"></div></div>
   <div class="st"><label for="a-b">Banco de horas inicial</label><input id="a-b" placeholder="ex. -2:30" value="${c.bancoIni?(c.bancoIni<0?'-':'')+t2(c.bancoIni):''}">
   <p class="note">Sábado em branco = folga. Hora = salário ÷ 220.</p></div>
-  <button class="pri st" style="width:100%;margin-top:4px">Salvar ajustes</button></form>
+  <p class="note st">Tudo aqui é salvo sozinho.</p></form>
   ${S.exemplo?`<h2 class="st">Exemplos</h2><button id="limpa" class="st" style="width:100%">Apagar exemplos e começar</button>`:''}
   <h2 class="st">Backup</h2><p class="note st">Copie e guarde nas Notas. Para restaurar, cole abaixo.</p>
   <div class="g2 st"><button id="cp">Copiar backup</button><button id="rs">Restaurar</button></div>
   <textarea id="bk" class="st" rows="3" style="margin-top:10px" placeholder="Cole o backup aqui"></textarea>`,mode);
   const toMin=s=>{if(!s)return 0;const ng=s.trim().startsWith('-'),[h,m]=s.replace('-','').split(':').map(Number);return (ng?-1:1)*((h||0)*60+(m||0))};
-  $('fa').onsubmit=e=>{e.preventDefault();const f=e.target;Object.assign(c,{fech:+f['a-f'].value||1,venc:+f['a-v'].value||1,limite:num(f['a-l'].value),jornada:toMin(f['a-j'].value)||480,sabado:toMin(f['a-s'].value),bancoIni:toMin(f['a-b'].value),salario:num(f['a-sal'].value),pct:+f['a-p'].value||50,dias:[1,2,3,4,5,6].filter(i=>f['a-d'+i].checked)});save();render();toast('Ajustes salvos')};
+  const aplica=()=>{const f=$('fa');Object.assign(c,{fech:+f['a-f'].value||1,venc:+f['a-v'].value||1,limite:num(f['a-l'].value),jornada:toMin(f['a-j'].value)||480,sabado:toMin(f['a-s'].value),bancoIni:toMin(f['a-b'].value),salario:num(f['a-sal'].value),pct:+f['a-p'].value||50,dias:[1,2,3,4,5].filter(i=>f['a-d'+i]?.checked)});save();render();toast('Salvo')};$('fa').onsubmit=e=>{e.preventDefault();aplica()};$('fa').onchange=aplica;
   if(S.exemplo)$('limpa').onclick=()=>{S.compras=S.compras.filter(x=>!x.ex);S.fixas=S.fixas.filter(x=>!x.ex);S.gastos=S.gastos.filter(x=>!x.ex);for(const k in S.ponto)if(S.ponto[k].ex)delete S.ponto[k];S.exemplo=0;save();render();rAjustes();toast('Exemplos apagados')};
   $('cp').onclick=async()=>{const t=JSON.stringify(S);$('bk').value=t;try{await navigator.clipboard.writeText(t);toast('Backup copiado')}catch(e){$('bk').select();toast('Selecione e copie o texto')}};
   $('rs').onclick=()=>{try{const o=JSON.parse($('bk').value);if(!o.cfg||!o.compras||!o.ponto)throw 0;S=o;if(!S.fixas)Object.assign(S,seedMes(),{fixas:[],gastos:[]});save();render();rAjustes();toast('Backup restaurado')}catch(e){toast('Backup inválido')}};
@@ -441,7 +443,7 @@ function openSheet(html,onSave,onDel){
   const f=sh.firstChild,close=()=>{sh.classList.remove('on');setTimeout(()=>{if(!sh.classList.contains('on')){sh.hidden=true;sh.innerHTML=''}},380)};
   f.onsubmit=e=>{e.preventDefault();if(onSave(f)!==false){close();toast()}};
   f.querySelector('#cx').onclick=close;sh.onclick=e=>{if(e.target===sh)close()};
-  const d=f.querySelector('#del');if(d){let armed=0;d.onclick=()=>{if(!armed){armed=1;d.textContent='Toque de novo para confirmar';return}onDel();close();toast('Apagado')}}
+  const d=f.querySelector('#del');if(d)d.onclick=()=>{const snap=JSON.stringify(S);onDel();close();toast('Apagado',()=>{S=JSON.parse(snap);save();render();if(aba==='ajustes')rAjustes();toast('Restaurado')})};
   const first=f.querySelector('input');if(first&&!first.value)setTimeout(()=>first.focus(),420);
 }
 function openList(t,html,addTxt,onAdd){
