@@ -387,6 +387,7 @@ function rCartao(mode){
   paint($('v-cartao'),`
   ${head('Fatura',MESF[m-1]+' '+y,'fp','fn')}
   ${exTag()}
+  <div class="renda st"><span class="k">Limite do cartão</span><span style="flex:0 0 auto;margin-left:auto">R$</span><input id="c-lim" inputmode="decimal" enterkeyhint="done" value="${(S.cfg.limite||0).toLocaleString('pt-BR',{minimumFractionDigits:2})}" aria-label="Limite do cartão"></div>
   <div class="hero st" id="ch">
     <div class="row"><div class="chip"></div><span class="sp"></span><span class="lbl">vence ${pad(venc.getDate())}/${pad(venc.getMonth()+1)}</span></div>
     <div class="lbl">Fatura ${st}</div>
@@ -401,6 +402,8 @@ function rCartao(mode){
   ${it.length>3?`<button class="seeall st" id="vc">Ver todas (${it.length})</button>`:''}`,mode);
   if($('vc'))$('vc').onclick=()=>{openList(`Fatura de ${MESF[m-1].toLowerCase()}`,it.map(itC).join(''),'+ Compra',()=>formCompra());bindC($('sheet'))};
   $('ch').onclick=e=>e.currentTarget.classList.toggle('open');
+  {const li=$('c-lim'),fit=()=>li.style.width=Math.max(3,li.value.length+.3)+'ch';fit();li.oninput=fit;li.onkeydown=e=>{if(e.key==='Enter')li.blur()};
+   li.onchange=()=>{const v=num(li.value);if(v===S.cfg.limite)return;S.cfg.limite=v;save();rCartao();burst($('ch'));toast('Limite salvo')}}
   const mv=k=>{fatSel=addM(fatSel,k);rCartao(k>0?'r':'l')};$('fp').onclick=()=>mv(-1);$('fn').onclick=()=>mv(1);
   bindC($('v-cartao'));
 }
