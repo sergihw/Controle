@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Cartão e ponto</title>
-<meta name="claude:search" content="Aplicativo pessoal de bolso para controlar renda mensal, contas fixas, gastos, fatura do cartão de crédito e folha de ponto. Mostra quanto sobra ou falta no mês e marca num calendário os dias trabalhados. Tem temas com mascote em pixel art, em duas versões cada: Nyx, roxo e estrelado, e Bibi, rosa com pétalas de cerejeira e um gatinho. Visual escuro de app de celular com cartões em degradê, números que sobem contando e abas embaixo com indicador deslizante.">
+<meta name="claude:search" content="Aplicativo pessoal de bolso para controlar renda mensal, contas fixas, gastos, fatura do cartão de crédito e folha de ponto. Mostra quanto sobra ou falta no mês e marca num calendário os dias trabalhados. Tem temas com mascote em pixel art, Nyx, roxo e estrelado com um morcego voando, e Bibi, rosa com pétalas de cerejeira e um gatinho que anda pela tela. Visual escuro de app de celular com cartões em degradê, números que sobem contando e abas embaixo com indicador deslizante.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Controle">
@@ -234,7 +234,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--y)}
 #cat.jump svg{animation:jump .5s var(--spring)}
 
 #nyx.v2{right:max(14px,env(safe-area-inset-right,0px));bottom:calc(123px + env(safe-area-inset-bottom,0px));animation:sway 7.5s ease-in-out infinite;transform-origin:50% 100%}
-#cat.v2{right:calc(max(14px,env(safe-area-inset-right,0px)) + 92px);bottom:calc(131px + env(safe-area-inset-bottom,0px));width:52px;height:39px}
+#cat.v2{right:auto;left:40px;bottom:calc(131px + env(safe-area-inset-bottom,0px));width:52px;height:39px}
+#bat{position:fixed;left:0;bottom:calc(205px + env(safe-area-inset-bottom,0px));width:46px;height:26px;z-index:6;pointer-events:none;filter:drop-shadow(0 3px 3px #0006)}
+#bat svg,#cat svg{width:100%;height:100%;display:block}
 #nyx.v2 #nyxs .l{position:absolute;inset:0;background-repeat:no-repeat;opacity:0;transition:opacity .6s ease}
 #nyx.v2.px #nyxs .l{image-rendering:pixelated}
 #nyx.v2.hop #nyxs{animation:hop .9s var(--spring)}
@@ -275,6 +277,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--y)}
 </nav>
 <button class="gear" id="gear" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 <div id="nyx" hidden aria-label="Nyx"><div class="bub" id="nyxb" hidden></div><div id="nyxs"></div><div id="nyxfx"></div></div>
+<div id="bat" hidden aria-hidden="true"></div>
 <div id="cat" hidden aria-label="Gatinho branco e laranja"></div>
 <div id="sheet" class="sheet" hidden></div>
 <div id="toast" class="toast"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Salvo</span><button id="undo" hidden>Desfazer</button></div>
@@ -338,7 +341,7 @@ let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S)S=seed();
 if(!S.fixas)Object.assign(S,seedMes());
 if(S.cfg.anime===undefined)S.cfg.anime=true;
-if(S.cfg.tema===undefined)S.cfg.tema=S.cfg.anime?'nyx':'padrao';S.cfg.anime=S.cfg.tema!=='padrao';
+if(S.cfg.tema===undefined)S.cfg.tema=S.cfg.anime?'nyx':'padrao';if(S.cfg.tema==='nyx')S.cfg.tema='nyx2';if(S.cfg.tema==='sakura')S.cfg.tema='sakura2';S.cfg.anime=S.cfg.tema!=='padrao';
 const norm=()=>{if(!S.entradas)S.entradas=[];if(!S.trab){S.trab={};for(const k in (S.ponto||{}))S.trab[k]=S.ponto[k].ex?'ex':1}};norm();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let tt,undoFn=null;const toast=(t='Salvo',u)=>{const e=$('toast');e.querySelector('span').textContent=t;undoFn=u||null;$('undo').hidden=!u;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),u?4500:1600)};
@@ -516,16 +519,16 @@ function rAjustes(mode){
   <div class="g2 st"><div><label for="a-f">Dia que fecha</label><input id="a-f" type="number" min="1" max="31" value="${c.fech}"></div>
   <div><label for="a-v">Dia que vence</label><input id="a-v" type="number" min="1" max="31" value="${c.venc}"></div></div>
   <div class="st"><label for="a-l">Limite (R$)</label><input id="a-l" inputmode="decimal" value="${c.limite}"></div>
-  <h2 class="st">Aparência</h2>${[["a-nyx","Modo Nyx","nyx"],["a-nyx2","Modo Nyx V2","nyx2"],["a-bibi","Modo Bibi","sakura"],["a-bibi2","Modo Bibi V2","sakura2"]].map(([id,t,v])=>`<label class="st" style="display:flex;align-items:center;gap:12px;color:var(--ink);font-size:16px;background:var(--panel);border-radius:14px;padding:12px 14px;margin:0 0 8px"><input type="checkbox" id="${id}" style="width:22px;min-height:22px;accent-color:var(--y)"${c.tema===v?" checked":""}>${t}</label>`).join("")}<p class="note st" style="margin-top:0">Sem nenhum marcado, fica o tema padrão.</p>
+  <h2 class="st">Aparência</h2>${[["a-nyx2","Modo Nyx","nyx2"],["a-bibi2","Modo Bibi","sakura2"]].map(([id,t,v])=>`<label class="st" style="display:flex;align-items:center;gap:12px;color:var(--ink);font-size:16px;background:var(--panel);border-radius:14px;padding:12px 14px;margin:0 0 8px"><input type="checkbox" id="${id}" style="width:22px;min-height:22px;accent-color:var(--y)"${c.tema===v?" checked":""}>${t}</label>`).join("")}<p class="note st" style="margin-top:0">Sem nenhum marcado, fica o tema padrão.</p>
   <p class="note st">Tudo aqui é salvo sozinho.</p></form>
   ${S.exemplo?`<h2 class="st">Exemplos</h2><button id="limpa" class="st" style="width:100%">Apagar exemplos e começar</button>`:''}
   <h2 class="st">Backup</h2><p class="note st">Copie e guarde nas Notas. Para restaurar, cole abaixo.</p>
   <div class="g2 st"><button id="cp">Copiar backup</button><button id="rs">Restaurar</button></div>
   <textarea id="bk" class="st" rows="3" style="margin-top:10px" placeholder="Cole o backup aqui"></textarea>`,mode);
   $('fecharAj').onclick=()=>irPara(prevAba);
-  {const T=['a-nyx','a-nyx2','a-bibi','a-bibi2'];T.forEach(i=>$(i).onclick=()=>{if($(i).checked)T.forEach(j=>{if(j!==i)$(j).checked=false})})}
+  {const T=['a-nyx2','a-bibi2'];T.forEach(i=>$(i).onclick=()=>{if($(i).checked)T.forEach(j=>{if(j!==i)$(j).checked=false})})}
   const toMin=s=>{if(!s)return 0;const ng=s.trim().startsWith('-'),[h,m]=s.replace('-','').split(':').map(Number);return (ng?-1:1)*((h||0)*60+(m||0))};
-  const aplica=()=>{const f=$('fa');Object.assign(c,{fech:+f['a-f'].value||1,venc:+f['a-v'].value||1,limite:num(f['a-l'].value),tema:[['a-nyx','nyx'],['a-nyx2','nyx2'],['a-bibi','sakura'],['a-bibi2','sakura2']].find(([i])=>f[i].checked)?.[1]||'padrao',anime:['a-nyx','a-nyx2','a-bibi','a-bibi2'].some(i=>f[i].checked)});save();render();applyTheme();toast('Salvo')};$('fa').onsubmit=e=>{e.preventDefault();aplica()};$('fa').onchange=aplica;
+  const aplica=()=>{const f=$('fa');Object.assign(c,{fech:+f['a-f'].value||1,venc:+f['a-v'].value||1,limite:num(f['a-l'].value),tema:[['a-nyx2','nyx2'],['a-bibi2','sakura2']].find(([i])=>f[i].checked)?.[1]||'padrao',anime:['a-nyx2','a-bibi2'].some(i=>f[i].checked)});save();render();applyTheme();toast('Salvo')};$('fa').onsubmit=e=>{e.preventDefault();aplica()};$('fa').onchange=aplica;
   if(S.exemplo)$('limpa').onclick=()=>{S.compras=S.compras.filter(x=>!x.ex);S.fixas=S.fixas.filter(x=>!x.ex);S.gastos=S.gastos.filter(x=>!x.ex);for(const k in S.trab)if(S.trab[k]==='ex')delete S.trab[k];S.exemplo=0;save();render();rAjustes();toast('Exemplos apagados')};
   $('cp').onclick=async()=>{const t=JSON.stringify(S);$('bk').value=t;try{await navigator.clipboard.writeText(t);toast('Backup copiado')}catch(e){$('bk').select();toast('Selecione e copie o texto')}};
   $('rs').onclick=()=>{try{const o=JSON.parse($('bk').value);if(!o.cfg||!o.compras||!o.ponto)throw 0;S=o;if(!S.fixas)Object.assign(S,seedMes(),{fixas:[],gastos:[]});norm();save();render();rAjustes();toast('Backup restaurado')}catch(e){toast('Backup inválido')}};
@@ -563,7 +566,7 @@ let prevAba='mes';
 function irPara(t){if(aba===t)return;const dir=ABAS.indexOf(t)>ABAS.indexOf(aba)?'r':'l';if(t==='ajustes')prevAba=aba;aba=t;
   document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-current',x.dataset.t===t));moveInd();
   ABAS.forEach(v=>$('v-'+v).hidden=v!==aba);
-  ({mes:rMes,cartao:rCartao,ponto:rPonto,ajustes:rAjustes})[aba](t==='ajustes'?'u':dir);setFab();$('nyx').hidden=!S.cfg.anime||aba==='ajustes';$('cat').hidden=!S.cfg.tema.startsWith('sakura')||aba==='ajustes';$('gear').hidden=aba==='ajustes';window.scrollTo(0,0)}
+  ({mes:rMes,cartao:rCartao,ponto:rPonto,ajustes:rAjustes})[aba](t==='ajustes'?'u':dir);setFab();$('nyx').hidden=!S.cfg.anime||aba==='ajustes';$('cat').hidden=!S.cfg.tema.startsWith('sakura')||aba==='ajustes';$('bat').hidden=S.cfg.tema!=='nyx2'||aba==='ajustes';$('gear').hidden=aba==='ajustes';window.scrollTo(0,0)}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>irPara(b.dataset.t));
 /* efeito elástico (estilingue) para cima e para baixo + engrenagem no canto direito */
 {const g=$('gear'),w=document.querySelector('.wrap');let y0=null,dy=0,mode=0,held=false,gt;
@@ -610,7 +613,7 @@ function feriado(d=new Date()){const y=d.getFullYear(),md=pad(d.getMonth()+1)+'-
     mes=Math.floor((h+l-7*m+114)/31),dia=((h+l-7*m+114)%31)+1,pas=new Date(y,mes-1,dia);
   return [-48,-47,-2,60].some(o=>{const t=new Date(pas);t.setDate(t.getDate()+o);return ds(t)===ds(d)})}
 function setNyx(e){nyxCur=e;const n=$('nyx');n.classList.toggle('fer',feriado());n.classList.toggle('fds',[0,6].includes(new Date().getDay()));n.classList.toggle('zz',e==='sleep');n.classList.toggle('sit',sentada());if(sentada())drawNyx(poseSentada())}
-const noite=()=>{const h=new Date().getHours();return h>=22||h<6};
+const noite=()=>{const h=new Date().getHours();return h>=19||h<6};
 function nyxMood(){if(!S.cfg.anime||nyxT)return;setNyx(noite()?'sleep':(lastRen>0&&lastSobra<lastRen*.1)?'worried':'n')}
 function reacao(f,ms,anim){clearTimeout(nyxT);pararJogo(true);nyxT=1;const n=$('nyx');n.classList.remove('sit','jump','shake');drawNyx(f);void n.offsetWidth;if(anim)n.classList.add(anim);
   nyxT=setTimeout(()=>{nyxT=null;n.classList.remove('jump','shake');nyxMood()},ms)}
@@ -635,11 +638,28 @@ const CATR=[['...a......a.....','..apa....apa....','..aooaaaaaooa...','.aoododdo
  ['...a......a.....','..apa....apa....','..aooaaaaaooa...','.aoododdodooa...','.aookowwokooa...','.aowwwppwwwoa...','.aoowwwwwwooa..a','..aodwwwwdoa.ao.','..aoowwwwooa.ad.','..adowwwwoda.ao.','..awwawwawwaa...','..aaaaaaaaaa....']];
 const CATP={a:'#6e4a3a',w:'#fffafc',p:'#ff9cbc',k:'#3a2630',o:'#f08a2c',d:'#c45e18'};
 const catSvg=r=>'<svg viewBox="0 0 16 12" shape-rendering="crispEdges">'+r.map((l,y)=>[...l].map((c,x)=>CATP[c]?`<rect x="${x}" y="${y}" width="1.04" height="1.04" fill="${CATP[c]}"/>`:'').join('')).join('')+'</svg>';
-{let t=0;setInterval(()=>{if(S.cfg.tema.startsWith('sakura')){t^=1;$('cat').innerHTML=catSvg(CATR[t])}},700);$('cat').innerHTML=catSvg(CATR[0]);
- $('cat').onclick=()=>{const c=$('cat');c.classList.remove('jump');void c.offsetWidth;c.classList.add('jump');const b=$('nyxb');b.textContent='Miau!';b.hidden=false;clearTimeout(b._t);b._t=setTimeout(()=>b.hidden=true,1600)}}
+
 {const pe=$('petals');let h='';for(let i=0;i<16;i++)h+=`<i style="left:${(Math.random()*100).toFixed(1)}%;--sx:${(Math.random()*120-60).toFixed(0)}px;animation-duration:${(9+Math.random()*8).toFixed(1)}s;animation-delay:-${(Math.random()*16).toFixed(1)}s;transform:scale(${(.7+Math.random()*.6).toFixed(2)})"></i>`;pe.innerHTML=h}
+
+/* gatinho andando pra lá e pra cá (Bibi) e morcego voando (Nyx) */
+const CATW=[["..........a..a..", ".........aoaaoa.", "a........aoooooa", "ao.......aodokoa", ".ao......aowwwpa", "..aoaaaaaaowwwa.", "...aododoodowa..", "...aoooowwwwwa..", "...awwa...awwa..", "..awwa.....awwa.", "..aa........aa.."], ["..........a..a..", ".........aoaaoa.", ".........aoooooa", "a........aodokoa", ".ao......aowwwpa", "..aoaaaaaaowwwa.", "...aododoodowa..", "...aoooowwwwwa..", "....awwa.awwa...", "....awwa.awwa...", "....aa....aa...."]],BATF=[["a..............a", "ba............ab", "bba...a..a...abb", "bbba.abbbba.abbb", ".bbbbbrbbrbbbbb.", "..bbbbbbbbbbbb..", ".....bbwwbb.....", "......bbbb......", "................"], ["................", "................", "......a..a......", ".....abbbba.....", ".bbbbbrbbrbbbbb.", "bbbbbbbbbbbbbbbb", "bbb..bbwwbb..bbb", "bb....bbbb....bb", "b..............b"]],BATP={a:'#24143a',b:'#4e3178',r:'#ff5fa0',w:'#ffffff'};
+const pxSvg=(r,P,w,h)=>`<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMax meet" shape-rendering="crispEdges">`+r.map((l,y)=>[...l].map((c,x)=>P[c]?`<rect x="${x}" y="${y}" width="1.04" height="1.04" fill="${P[c]}"/>`:'').join('')).join('')+'</svg>';
+{const c=$('cat'),bt=$('bat');let x=40,dir=1,st='walk',until=0,leg=0,lt=0,last=performance.now(),bx=30,bd=1,bf=0,blt=0;
+ function tick(t){const dt=Math.min(.05,(t-last)/1000);last=t;
+  if(!c.hidden){const max=Math.max(70,innerWidth-($('nyx').offsetWidth||100)-60),min=14;
+    if(noite()&&st==='walk'){st='sit';until=Infinity}
+    if(st==='walk'){x+=dir*26*dt;if(x>=max||x<=min){x=Math.max(min,Math.min(max,x));st='sit';until=t+3500+Math.random()*4000}
+      if(t-lt>240){leg^=1;lt=t;c.innerHTML=pxSvg(CATW[leg],CATP,16,11)}}
+    else{if(t-lt>750){leg^=1;lt=t;c.innerHTML=pxSvg(CATR[leg],CATP,16,12)}if(t>until&&!noite()){st='walk';dir=x>=max-1?-1:x<=min+1?1:(Math.random()<.5?1:-1)}}
+    c.style.left=x.toFixed(1)+'px';c.style.transform=st==='walk'&&dir<0?'scaleX(-1)':'';}
+  if(!bt.hidden){const max=innerWidth-62,min=10;bx+=bd*44*dt;if(bx>max){bx=max;bd=-1}if(bx<min){bx=min;bd=1}
+    if(t-blt>150){bf^=1;blt=t;bt.innerHTML=pxSvg(BATF[bf],BATP,16,9)}
+    bt.style.transform=`translate(${bx.toFixed(1)}px,${(-Math.sin(t/520)*12-Math.sin(t/1700)*8).toFixed(1)}px) scaleX(${bd})`}
+  requestAnimationFrame(tick)}
+ requestAnimationFrame(tick);
+ c.onclick=()=>{c.classList.remove('jump');void c.offsetWidth;c.classList.add('jump');const b=$('nyxb');b.textContent='Miau!';b.hidden=false;clearTimeout(b._t);b._t=setTimeout(()=>b.hidden=true,1600)}}
 function applyTheme(){const t=S.cfg.tema,on=t!=='padrao',nx=t.startsWith('nyx'),sk=t.startsWith('sakura');S.cfg.anime=on;const r=document.documentElement;r.classList.toggle('anime',nx);r.classList.toggle('sakura',sk);
-  $('stars').hidden=!nx;$('petals').hidden=!sk;$('nyx').classList.toggle('sk',t==='sakura');estiloMascote();$('nyx').hidden=!on||aba==='ajustes';$('cat').hidden=!sk||aba==='ajustes';$('cat').classList.toggle('v2',t==='sakura2');if(on){nyxMood();setNyx(nyxCur)}}
+  $('stars').hidden=!nx;$('petals').hidden=!sk;$('nyx').classList.toggle('sk',t==='sakura');estiloMascote();$('nyx').hidden=!on||aba==='ajustes';$('cat').hidden=!sk||aba==='ajustes';$('cat').classList.toggle('v2',t==='sakura2');$('bat').hidden=t!=='nyx2'||aba==='ajustes';if(on){nyxMood();setNyx(nyxCur)}}
 addEventListener('resize',moveInd);
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
