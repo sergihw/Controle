@@ -507,6 +507,7 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>irPara(b.data
  const hideG=()=>{clearTimeout(gt);held=false;gearP(0,0);place(0,true)};
  addEventListener('touchstart',e=>{if(!$('sheet').hidden||e.touches.length!==1||e.target.closest('#gear,#nyx,input,textarea,select')){y0=null;return}y0=e.touches[0].clientY;dy=0;mode=0;g.classList.add('drag')},{passive:true});
  addEventListener('touchmove',e=>{if(y0===null)return;const d=e.touches[0].clientY-y0,top=scrollY<=1,bot=innerHeight+scrollY>=document.documentElement.scrollHeight-1;
+   if(held&&d<-10){y0=null;g.classList.remove('drag');hideG();return}
    if(!mode){if(d>0&&top)mode=1;else if(d<0&&bot)mode=-1;else return}
    dy=d*mode>0?d:0;place((held?52:0)+rub(dy),false);
    if(mode===1&&aba!=='ajustes'&&!held)gearP(Math.min(1,rub(dy)/52),dy*2.4)},{passive:true});
