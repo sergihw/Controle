@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Cartão e ponto</title>
-<meta name="claude:search" content="Aplicativo pessoal de bolso para controlar renda mensal, contas fixas, gastos, fatura do cartão de crédito e folha de ponto. Mostra quanto sobra ou falta no mês e marca num calendário os dias trabalhados. Visual escuro de app de celular com cartões em degradê, números que sobem contando e abas embaixo com indicador deslizante.">
+<meta name="claude:search" content="Aplicativo pessoal de bolso para controlar renda mensal, contas fixas, gastos, fatura do cartão de crédito e folha de ponto. Mostra quanto sobra ou falta no mês e marca num calendário os dias trabalhados. Tem um modo Nyx, roxo e estrelado, com uma mascote em pixel art. Visual escuro de app de celular com cartões em degradê, números que sobem contando e abas embaixo com indicador deslizante.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Controle">
@@ -173,11 +173,41 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--y)}
 .toast svg{width:20px;height:20px;stroke:var(--y);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24}
 .toast.on svg{animation:draw .4s .15s var(--out) forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
+
+/* modo anime com a Nyx */
+:root.anime{--bg:#110a1d;--ink:#f3ecff;--mut:#a998c4;--line:#2a1f40;--panel:#1b1230;--panel2:#271a42;--y:#c99bff;--yi:#16092a;--pos:#7ff0c4;--neg:#ff8fb0;color-scheme:dark}
+:root.anime body{background:#110a1d}
+#stars{position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(120% 55% at 50% 0%,#2d1656 0%,#110a1d00 70%)}
+#stars i{position:absolute;border-radius:50%;background:#fff;opacity:.15;animation:tw 2.6s ease-in-out infinite alternate}
+@keyframes tw{to{opacity:.95}}
+.wrap{position:relative;z-index:1}
+.anime .hero{background:radial-gradient(120% 90% at 100% 0%,#6a33b8 0%,#2e1757 55%,#180c2e 100%)}
+.anime .hero::after{background:radial-gradient(circle,#ff9be14a,#ff9be100 70%)}
+.anime .hero.bad{background:radial-gradient(120% 90% at 100% 0%,#9b2d6a 0%,#4d1238 60%,#2a081d 100%)}
+.anime .fab{background:linear-gradient(180deg,#e2c6ff,#c99bff 60%,#a777f2);box-shadow:0 12px 26px -10px #b37cffaa,inset 0 1px 0 #fff8}
+.anime .slab{box-shadow:0 8px 20px -10px #c99bffcc}
+.anime .bar i[style*="#ffd84a"]{background:#c99bff!important}
+.anime .burst{animation-name:burstA}
+@keyframes burstA{0%{box-shadow:0 0 0 0 #c99bffd0}100%{box-shadow:0 0 0 22px #c99bff00}}
+#nyx{position:fixed;right:max(30px,env(safe-area-inset-right,0px));bottom:calc(127px + env(safe-area-inset-bottom,0px));width:60px;height:68px;z-index:7;cursor:pointer}
+#nyxs{width:100%;height:100%;display:block;animation:bob 1.4s steps(2) infinite;filter:drop-shadow(0 2px 0 #0007)}
+@keyframes bob{50%{transform:translateY(-2px)}}
+#nyx.jump #nyxs{animation:jump .55s var(--spring)}
+@keyframes jump{35%{transform:translateY(-16px)}}
+#nyx.shake #nyxs{animation:shake .45s}
+@keyframes shake{20%,60%{transform:translateX(-3px)}40%,80%{transform:translateX(3px)}}
+#nyx.zz #nyxs{animation:none}
+#nyx.zz::before{content:"z";position:absolute;right:-6px;top:-8px;font-weight:800;color:var(--y);font-size:15px;animation:zz 2.2s infinite}
+@keyframes zz{0%{opacity:0;transform:translate(0,6px) scale(.7)}50%{opacity:1}100%{opacity:0;transform:translate(10px,-12px) scale(1.1)}}
+.bub{position:absolute;right:-6px;bottom:74px;background:var(--panel);color:var(--ink);border:2px solid var(--y);border-radius:16px 16px 4px 16px;padding:8px 12px;font-size:14px;font-weight:700;width:max-content;max-width:min(230px,70vw);line-height:1.35;animation:pop .35s var(--spring);box-shadow:0 8px 20px -10px #000a}
+#nyxfx i{position:absolute;left:26px;top:22px;width:9px;height:9px;background:#ffe27a;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:spk .75s var(--out) forwards}
+@keyframes spk{to{transform:translate(var(--dx),var(--dy)) scale(.3) rotate(90deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
 </head>
 <body>
+<div id="stars" hidden></div>
 <div class="wrap">
   <section id="v-mes"></section>
   <section id="v-cartao" hidden></section>
@@ -192,6 +222,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--y)}
   <button data-t="ponto"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Ponto</button>
 </nav>
 <button class="gear" id="gear" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+<div id="nyx" hidden aria-label="Nyx"><div class="bub" id="nyxb" hidden></div><svg id="nyxs" viewBox="0 0 16 18" shape-rendering="crispEdges"></svg><div id="nyxfx"></div></div>
 <div id="sheet" class="sheet" hidden></div>
 <div id="toast" class="toast"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Salvo</span><button id="undo" hidden>Desfazer</button></div>
 
@@ -252,6 +283,7 @@ function seed(){
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S)S=seed();
 if(!S.fixas)Object.assign(S,seedMes());
+if(S.cfg.anime===undefined)S.cfg.anime=true;
 const norm=()=>{if(!S.trab){S.trab={};for(const k in (S.ponto||{}))S.trab[k]=S.ponto[k].ex?'ex':1}};norm();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let tt,undoFn=null;const toast=(t='Salvo',u)=>{const e=$('toast');e.querySelector('span').textContent=t;undoFn=u||null;$('undo').hidden=!u;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),u?4500:1600)};
@@ -298,7 +330,7 @@ function rMes(mode){
   const[y,m]=mSel.split('-').map(Number);
   const fat=totFat(faturaQueVence(mSel)),fix=S.fixas.reduce((a,b)=>a+b.valor,0);
   const gs=S.gastos.filter(g=>g.data.startsWith(mSel)).sort((a,b)=>b.data.localeCompare(a.data)),gv=gs.reduce((a,b)=>a+b.valor,0);
-  const ren=S.renda[mSel]??S.rendaPadrao,sobra=ren-fat-fix-gv,base=Math.max(ren,fat+fix+gv)||1;
+  const ren=S.renda[mSel]??S.rendaPadrao,sobra=ren-fat-fix-gv,base=Math.max(ren,fat+fix+gv)||1;if(mSel===today().slice(0,7)){lastSobra=sobra;lastRen=ren}
   const P=[['Fatura do cartão',fat,'#ffd84a'],['Contas fixas',fix,'#8fb3ff'],['Outros gastos',gv,'#ff9f7a']];
   paint($('v-mes'),`
   ${head(MESF[m-1],String(y),'mp','mn')}
@@ -340,7 +372,7 @@ function formSimples(arr,c,comData){
   f=>{const v=num(f['s-val'].value);if(!(v>0))return false;
     const o={id:c.id||Date.now().toString(36),desc:f['s-desc'].value.trim(),valor:v};
     if(comData){o.data=f['s-data'].value||today();o.cat=c.cat||'Outros'}
-    if(n)arr.push(o);else Object.assign(c,o,{ex:0});save();rMes();burst($('mh'))},
+    if(n)arr.push(o);else Object.assign(c,o,{ex:0});save();rMes();burst($('mh'));nyxReact(lastSobra<lastRen*.1?'worried':'happy')},
   ()=>{const i=arr.indexOf(c);if(i>=0)arr.splice(i,1);save();rMes()});
 }
 
@@ -385,7 +417,7 @@ function formCompra(c){
   ${botoes(n)}`,
   f=>{const v=num(f['c-val'].value);if(!(v>0))return false;
     const o={id:c.id||Date.now().toString(36),desc:f['c-desc'].value.trim(),valor:v,data:f['c-data'].value||today(),cat:f['c-cat'].value,parc:Math.max(1,+f['c-par'].value||1)};
-    if(n)S.compras.push(o);else Object.assign(c,o,{ex:0});fatSel=fkey(faturaDe(o.data));save();rCartao();rMes();burst($('ch'))},
+    if(n)S.compras.push(o);else Object.assign(c,o,{ex:0});fatSel=fkey(faturaDe(o.data));save();rCartao();rMes();burst($('ch'));nyxReact(lastSobra<lastRen*.1?'worried':'happy')},
   ()=>{S.compras=S.compras.filter(x=>x!==c);save();rCartao();rMes()});
 }
 
@@ -408,7 +440,7 @@ function rPonto(mode,pop){
   document.querySelectorAll('#v-ponto .dgrid div[data-d]').forEach(e=>e.onclick=()=>toggleDia(e.dataset.d));
   setFab();
 }
-function toggleDia(d){if(S.trab[d])delete S.trab[d];else S.trab[d]=1;save();rPonto(0,S.trab[d]?d:null);rMes()}
+function toggleDia(d){if(S.trab[d])delete S.trab[d];else S.trab[d]=1;save();rPonto(0,S.trab[d]?d:null);rMes();if(S.trab[d])nyxReact('happy')}
 
 /* ---------- ajustes ---------- */
 function rAjustes(mode){
@@ -419,6 +451,7 @@ function rAjustes(mode){
   <div class="g2 st"><div><label for="a-f">Dia que fecha</label><input id="a-f" type="number" min="1" max="31" value="${c.fech}"></div>
   <div><label for="a-v">Dia que vence</label><input id="a-v" type="number" min="1" max="31" value="${c.venc}"></div></div>
   <div class="st"><label for="a-l">Limite (R$)</label><input id="a-l" inputmode="decimal" value="${c.limite}"></div>
+  <h2 class="st">Aparência</h2><label class="st" style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;background:var(--panel);border-radius:14px;padding:12px 14px;margin:0"><input type="checkbox" id="a-anime" style="width:22px;min-height:22px;accent-color:var(--y)"${c.anime?' checked':''}>Modo Nyx</label>
   <p class="note st">Tudo aqui é salvo sozinho.</p></form>
   ${S.exemplo?`<h2 class="st">Exemplos</h2><button id="limpa" class="st" style="width:100%">Apagar exemplos e começar</button>`:''}
   <h2 class="st">Backup</h2><p class="note st">Copie e guarde nas Notas. Para restaurar, cole abaixo.</p>
@@ -426,7 +459,7 @@ function rAjustes(mode){
   <textarea id="bk" class="st" rows="3" style="margin-top:10px" placeholder="Cole o backup aqui"></textarea>`,mode);
   $('fecharAj').onclick=()=>irPara(prevAba);
   const toMin=s=>{if(!s)return 0;const ng=s.trim().startsWith('-'),[h,m]=s.replace('-','').split(':').map(Number);return (ng?-1:1)*((h||0)*60+(m||0))};
-  const aplica=()=>{const f=$('fa');Object.assign(c,{fech:+f['a-f'].value||1,venc:+f['a-v'].value||1,limite:num(f['a-l'].value)});save();render();toast('Salvo')};$('fa').onsubmit=e=>{e.preventDefault();aplica()};$('fa').onchange=aplica;
+  const aplica=()=>{const f=$('fa');Object.assign(c,{fech:+f['a-f'].value||1,venc:+f['a-v'].value||1,limite:num(f['a-l'].value),anime:f['a-anime'].checked});save();render();applyTheme();toast('Salvo')};$('fa').onsubmit=e=>{e.preventDefault();aplica()};$('fa').onchange=aplica;
   if(S.exemplo)$('limpa').onclick=()=>{S.compras=S.compras.filter(x=>!x.ex);S.fixas=S.fixas.filter(x=>!x.ex);S.gastos=S.gastos.filter(x=>!x.ex);for(const k in S.trab)if(S.trab[k]==='ex')delete S.trab[k];S.exemplo=0;save();render();rAjustes();toast('Exemplos apagados')};
   $('cp').onclick=async()=>{const t=JSON.stringify(S);$('bk').value=t;try{await navigator.clipboard.writeText(t);toast('Backup copiado')}catch(e){$('bk').select();toast('Selecione e copie o texto')}};
   $('rs').onclick=()=>{try{const o=JSON.parse($('bk').value);if(!o.cfg||!o.compras||!o.ponto)throw 0;S=o;if(!S.fixas)Object.assign(S,seedMes(),{fixas:[],gastos:[]});norm();save();render();rAjustes();toast('Backup restaurado')}catch(e){toast('Backup inválido')}};
@@ -464,7 +497,7 @@ let prevAba='mes';
 function irPara(t){if(aba===t)return;const dir=ABAS.indexOf(t)>ABAS.indexOf(aba)?'r':'l';if(t==='ajustes')prevAba=aba;aba=t;
   document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-current',x.dataset.t===t));moveInd();
   ABAS.forEach(v=>$('v-'+v).hidden=v!==aba);
-  ({mes:rMes,cartao:rCartao,ponto:rPonto,ajustes:rAjustes})[aba](t==='ajustes'?'u':dir);setFab();window.scrollTo(0,0)}
+  ({mes:rMes,cartao:rCartao,ponto:rPonto,ajustes:rAjustes})[aba](t==='ajustes'?'u':dir);setFab();$('nyx').hidden=!S.cfg.anime||aba==='ajustes';window.scrollTo(0,0)}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>irPara(b.dataset.t));
 /* engrenagem: aparece ao puxar a tela para baixo, num espaço aberto acima do título */
 {const g=$('gear'),w=document.querySelector('.wrap');let y0=null,pulled=0,gt;
@@ -474,11 +507,28 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>irPara(b.data
  addEventListener('touchmove',e=>{if(y0===null)return;const d=e.touches[0].clientY-y0;if(d<=0)return;pulled=Math.min(d,160);setG(Math.min(1,pulled/90),pulled*2.4)},{passive:true});
  addEventListener('touchend',()=>{if(y0===null)return;y0=null;g.classList.remove('drag');w.classList.remove('drag');if(pulled>=60){setG(1,360);clearTimeout(gt);gt=setTimeout(hideG,4000)}else hideG()});
  g.onclick=()=>{hideG();irPara('ajustes')};}
+/* ---------- Nyx (modo anime) ---------- */
+const NB=['....KKKKKKKK....','..KKKHHHHKKKKK..','.KKHHKKKKKKKKKK.','.KKKKKKKKKKKKKK.','KKKSSKKKKKKSSKKK','KKSSSSSSSSSSSSKK','KKSSEESSSSEESSKK','KKSSEWSSSSWESSKK','KKSBSSSSSSSSBSKK','.KSSSSSMMSSSSSK.','.KKSSSSSSSSSSKK.','.K.KDDDDDDDDK.K.','.K.SDDDDDDDDS.K.','...SDDDdDDDDS...','....DDDDDDDD....','....DDdDDdDD....','.....SS..SS.....','.....kk..kk.....'];
+const NV={happy:{6:'KKSSSESSSSESSSKK',7:'KKSSESESSESESSKK',9:'.KSSSSMMMMSSSSK.'},worried:{4:'KKKSSKKKKKKSSKTK',5:'KKSKSSSSSSSSKSKK',9:'.KSSSSSMSMSSSSK.'},sleep:{6:'KKSSSSSSSSSSSSKK',7:'KKSSKKSSSSKKSSKK',9:'.KSSSSSSMSSSSSK.'}};
+const NPAL={K:'#1c1430',H:'#45306e',S:'#ffe2d2',B:'#ff9fbf',E:'#a464ff',W:'#ffffff',D:'#7a45e0',d:'#53309e',M:'#8a2c47',T:'#8fd8ff',k:'#2a2140'};
+const NFR={n:['Bora economizar!','Tô de olho na fatura, hein.','Você tá indo bem!','Mais um dia, mais um real.'],happy:['Isso aí!','Mandou bem!','Uhul, mais um!'],worried:['Hmm, a sobra tá apertada...','Vamos segurar os gastos?','Calma, dá pra ajustar!'],sleep:['Zzz... só mais cinco minutinhos...','Já é tarde, vai dormir também!']};
+let nyxCur='n',nyxT=null,lastSobra=0,lastRen=0;
+function drawNyx(e){const v=NV[e]||{};let h='';NB.forEach((r,y)=>[...(v[y]||r)].forEach((c,x)=>{if(NPAL[c])h+=`<rect x="${x}" y="${y}" width="1.04" height="1.04" fill="${NPAL[c]}"/>`}));$('nyxs').innerHTML=h}
+function setNyx(e){nyxCur=e;drawNyx(e);$('nyx').classList.toggle('zz',e==='sleep')}
+const noite=()=>{const h=new Date().getHours();return h>=22||h<6};
+function nyxMood(){if(!S.cfg.anime||nyxT)return;setNyx(noite()?'sleep':(lastRen>0&&lastSobra<lastRen*.1)?'worried':'n')}
+function nyxReact(e){if(!S.cfg.anime||!e)return;clearTimeout(nyxT);setNyx(e);const n=$('nyx');n.classList.remove('jump','shake');void n.offsetWidth;n.classList.add(e==='happy'?'jump':'shake');
+  if(e==='happy')for(let i=0;i<7;i++){const s=document.createElement('i'),a=Math.PI*2*i/7;s.style.setProperty('--dx',Math.cos(a)*34+'px');s.style.setProperty('--dy',Math.sin(a)*34-12+'px');$('nyxfx').appendChild(s);setTimeout(()=>s.remove(),800)}
+  nyxT=setTimeout(()=>{nyxT=null;nyxMood()},2600)}
+$('nyx').onclick=()=>{const l=NFR[nyxCur]||NFR.n,b=$('nyxb');b.textContent=l[Math.floor(Math.random()*l.length)];b.hidden=false;b.style.animation='none';void b.offsetWidth;b.style.animation='';
+  clearTimeout(b._t);b._t=setTimeout(()=>b.hidden=true,2800);if(nyxCur!=='sleep'){const n=$('nyx');n.classList.remove('jump','shake');void n.offsetWidth;n.classList.add('jump')}};
+{const st=$('stars');let h='';for(let i=0;i<46;i++){const z=Math.random()<.2?3:2;h+=`<i style="left:${(Math.random()*100).toFixed(1)}%;top:${(Math.random()*70).toFixed(1)}%;width:${z}px;height:${z}px;animation-delay:${(Math.random()*2.6).toFixed(2)}s"></i>`}st.innerHTML=h}
+function applyTheme(){const on=!!S.cfg.anime;document.documentElement.classList.toggle('anime',on);$('stars').hidden=!on;$('nyx').hidden=!on||aba==='ajustes';if(on)nyxMood()}
 addEventListener('resize',moveInd);
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 let lastT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<300&&!e.target.closest('input,select,textarea'))e.preventDefault();lastT=n},{passive:false});
-rMes(1);rCartao();rPonto();setFab();moveInd();
+applyTheme();rMes(1);rCartao();rPonto();setFab();moveInd();applyTheme();
 }
 </script>
 
