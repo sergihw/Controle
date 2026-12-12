@@ -614,12 +614,18 @@ function feriado(d=new Date()){const y=d.getFullYear(),md=pad(d.getMonth()+1)+'-
   return [-48,-47,-2,60].some(o=>{const t=new Date(pas);t.setDate(t.getDate()+o);return ds(t)===ds(d)})}
 function setNyx(e){nyxCur=e;const n=$('nyx');n.classList.toggle('fer',feriado());n.classList.toggle('fds',[0,6].includes(new Date().getDay()));n.classList.toggle('zz',e==='sleep');n.classList.toggle('sit',sentada());if(sentada())drawNyx(poseSentada())}
 const noite=()=>{const h=new Date().getHours();return h>=19||h<6};
-function nyxMood(){if(!S.cfg.anime||nyxT)return;setNyx(noite()?'sleep':(lastRen>0&&lastSobra<lastRen*.1)?'worried':'n')}
+let acordada=false,toques=0,toqT=0;const dorme=()=>noite()&&!acordada;
+function acordar(){const b=$('nyxb'),now=Date.now();toques=now-toqT<2500?toques+1:1;toqT=now;
+  const fala=t=>{b.textContent=t;b.hidden=false;b.style.animation='none';void b.offsetWidth;b.style.animation='';clearTimeout(b._t);b._t=setTimeout(()=>b.hidden=true,2200)};
+  if(toques<3){fala(toques===1?'Zzz...':'Hmm... só mais um pouquinho...');const n=$('nyx');n.classList.remove('shake');void n.offsetWidth;n.classList.add('shake');setTimeout(()=>n.classList.remove('shake'),500);return true}
+  toques=0;acordada=true;fala('Uaaah... acordei!');reacao('happy',1800,'jump');return true}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){acordada=false}else nyxMood()});
+function nyxMood(){if(!S.cfg.anime||nyxT)return;setNyx(dorme()?'sleep':(lastRen>0&&lastSobra<lastRen*.1)?'worried':'n')}
 function reacao(f,ms,anim){clearTimeout(nyxT);pararJogo(true);nyxT=1;const n=$('nyx');n.classList.remove('sit','jump','shake');drawNyx(f);void n.offsetWidth;if(anim)n.classList.add(anim);
   nyxT=setTimeout(()=>{nyxT=null;n.classList.remove('jump','shake');nyxMood()},ms)}
 function nyxReact(e){if(!S.cfg.anime||!e)return;const bom=e==='happy'||e==='love';reacao(e==='love'&&isV2()?'love':bom?'happy':'worried',2600,bom?'jump':'shake');e=bom?'happy':e;
   if(e==='happy')for(let i=0;i<7;i++){const s=document.createElement('i'),a=Math.PI*2*i/7;s.style.setProperty('--dx',Math.cos(a)*34+'px');s.style.setProperty('--dy',Math.sin(a)*34-12+'px');$('nyxfx').appendChild(s);setTimeout(()=>s.remove(),800)}}
-$('nyx').onclick=()=>{const FF=S.cfg.tema.startsWith('sakura')?NFRS:NFR,l=FF[nyxCur]||FF.n,b=$('nyxb');b.textContent=l[Math.floor(Math.random()*l.length)];b.hidden=false;b.style.animation='none';void b.offsetWidth;b.style.animation='';
+$('nyx').onclick=()=>{if(nyxCur==='sleep'&&acordar())return;const FF=S.cfg.tema.startsWith('sakura')?NFRS:NFR,l=FF[nyxCur]||FF.n,b=$('nyxb');b.textContent=l[Math.floor(Math.random()*l.length)];b.hidden=false;b.style.animation='none';void b.offsetWidth;b.style.animation='';
   clearTimeout(b._t);b._t=setTimeout(()=>b.hidden=true,2800);if(nyxCur!=='sleep')reacao(nyxCur==='worried'?'worried':'laugh',1400,'jump')};
 /* sentadinha balançando as pernas */
 setInterval(()=>{if(!S.cfg.anime||!sentada()||nyxCur==='sleep'||piscando)return;pernas^=1;drawNyx(poseSentada())},720);
@@ -647,10 +653,10 @@ const pxSvg=(r,P,w,h)=>`<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYM
 {const c=$('cat'),bt=$('bat');let x=40,dir=1,st='walk',until=0,leg=0,lt=0,last=performance.now(),bx=30,bd=1,bf=0,blt=0;
  function tick(t){const dt=Math.min(.05,(t-last)/1000);last=t;
   if(!c.hidden){const max=Math.max(70,innerWidth-($('nyx').offsetWidth||100)-60),min=14;
-    if(noite()&&st==='walk'){st='sit';until=Infinity}
+    if(dorme()&&st==='walk'){st='sit';until=Infinity}
     if(st==='walk'){x+=dir*26*dt;if(x>=max||x<=min){x=Math.max(min,Math.min(max,x));st='sit';until=t+3500+Math.random()*4000}
       if(t-lt>240){leg^=1;lt=t;c.innerHTML=pxSvg(CATW[leg],CATP,16,11)}}
-    else{if(t-lt>750){leg^=1;lt=t;c.innerHTML=pxSvg(CATR[leg],CATP,16,12)}if(t>until&&!noite()){st='walk';dir=x>=max-1?-1:x<=min+1?1:(Math.random()<.5?1:-1)}}
+    else{if(t-lt>750){leg^=1;lt=t;c.innerHTML=pxSvg(CATR[leg],CATP,16,12)}if(!dorme()&&(t>until||until===Infinity)){st='walk';dir=x>=max-1?-1:x<=min+1?1:(Math.random()<.5?1:-1)}}
     c.style.left=x.toFixed(1)+'px';c.style.transform=st==='walk'&&dir<0?'scaleX(-1)':'';}
   if(!bt.hidden){const max=innerWidth-62,min=10;bx+=bd*44*dt;if(bx>max){bx=max;bd=-1}if(bx<min){bx=min;bd=1}
     if(t-blt>150){bf^=1;blt=t;bt.innerHTML=pxSvg(BATF[bf],BATP,16,9)}
