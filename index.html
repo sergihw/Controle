@@ -67,9 +67,9 @@ button.ghost{background:none;color:var(--mut);padding:0 8px}
 .chip::before{content:"";position:absolute;inset:8px 0;border-block:1px solid #0003}
 .renda{display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:18px;padding:4px 16px;margin-bottom:12px;border:2px solid transparent;transition:border-color .2s}
 .renda:focus-within{border-color:var(--y)}
-.renda .k{font-size:13px;color:var(--mut);font-weight:600;white-space:nowrap}
+.renda .k{font-size:13px;color:var(--mut);font-weight:600;white-space:nowrap;flex:0 0 auto}
 .renda span{color:var(--mut);font-weight:700}
-.renda input{border:0;background:none;font-size:22px;font-weight:800;padding:6px 0;min-height:44px;color:var(--ink);text-align:right}
+.renda input{border:0;background:none;font-size:22px;font-weight:800;padding:6px 0;min-height:44px;color:var(--ink);text-align:right;flex:0 1 9.5ch;width:9.5ch}
 .renda input:focus{outline:none}
 .group{background:var(--panel);border-radius:18px;padding:0 14px;box-shadow:0 1px 0 var(--line)}
 .it{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;transition:transform .25s var(--spring)}
@@ -265,7 +265,7 @@ function rMes(mode){
   paint($('v-mes'),`
   ${head(MESF[m-1],String(y),'mp','mn')}
   ${exTag()}
-  <div class="renda st"><span class="k">Renda do mês</span><span class="sp"></span><span>R$</span><input id="m-renda" inputmode="decimal" enterkeyhint="done" value="${ren.toLocaleString('pt-BR',{minimumFractionDigits:2})}" aria-label="Renda do mês"></div>
+  <div class="renda st"><span class="k">Renda do mês</span><span style="flex:0 0 auto;margin-left:auto">R$</span><input id="m-renda" inputmode="decimal" enterkeyhint="done" value="${ren.toLocaleString('pt-BR',{minimumFractionDigits:2})}" aria-label="Renda do mês"></div>
   <div class="hero st${sobra<0?' bad':''}" id="mh">
     <div class="lbl">${sobra>=0?'Vai sobrar':'Vai faltar'}</div>
     <div class="big"><span class="slab">${cnt('sobra',sobra,'brl')}</span></div>
