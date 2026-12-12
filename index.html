@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Cartão e ponto</title>
-<meta name="claude:search" content="Aplicativo pessoal de bolso para controlar renda mensal, contas fixas, gastos, fatura do cartão de crédito e folha de ponto. Mostra quanto sobra ou falta no mês, bate o ponto e calcula horas extras e banco de horas. Visual escuro de app de celular com cartões em degradê, números que sobem contando e abas embaixo com indicador deslizante.">
+<meta name="claude:search" content="Aplicativo pessoal de bolso para controlar renda mensal, contas fixas, gastos, fatura do cartão de crédito e folha de ponto. Mostra quanto sobra ou falta no mês e marca num calendário os dias trabalhados. Visual escuro de app de celular com cartões em degradê, números que sobem contando e abas embaixo com indicador deslizante.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Controle">
@@ -71,13 +71,24 @@ button.ghost{background:none;color:var(--mut);padding:0 8px}
 .renda:focus-within{border-color:var(--y)}
 .renda .k{font-size:13px;color:var(--mut);font-weight:600;white-space:nowrap;flex:0 0 auto}
 .renda span{color:var(--mut);font-weight:700}
-.renda input{border:0;background:none;font-size:22px;font-weight:800;padding:6px 0;min-height:44px;color:var(--ink);text-align:right;flex:0 1 9.5ch;width:9.5ch}
+.renda input{border:0;background:none;font-size:22px;font-weight:800;padding:6px 0;min-height:44px;color:var(--ink);text-align:right;flex:0 0 auto;width:8ch;max-width:60%}
 .renda input:focus{outline:none}
 .group{background:var(--panel);border-radius:18px;padding:0 14px;box-shadow:0 1px 0 var(--line)}
 .it{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;transition:transform .25s var(--spring)}
 .it:last-child{border-bottom:0}
 .it:active{transform:scale(.97)}
-.av{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:15px;background:color-mix(in srgb,var(--c) 20%,transparent);color:var(--c)}
+.av{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
+.av svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.mini>div{background:var(--panel);border-radius:18px;padding:10px 14px;cursor:pointer;box-shadow:0 1px 0 var(--line);transition:transform .25s var(--spring)}
+.mini>div:active{transform:scale(.96)}
+.mini span{display:block;font-size:13px;color:var(--mut);font-weight:600}
+.mini b{display:block;font-size:20px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dgrid div.on{background:var(--y);color:var(--yi);font-weight:800}
+.dgrid div.fds{color:var(--mut)}
+.dgrid div.on.fds{color:var(--yi)}
+.dgrid div.pp{animation:pop .45s var(--spring) both}
+.dgrid.big div:not(.h){height:44px;font-size:16px}
 .it .t{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;line-height:1.3}
 .it .m{font-size:13px;color:var(--mut);display:block}
 .it .v{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -203,7 +214,25 @@ const nowHM=()=>{const x=new Date();return `${pad(x.getHours())}:${pad(x.getMinu
 const CATS=['Mercado','Combustível','Alimentação','Casa','Saúde','Lazer','Assinaturas','Outros'];
 const PAL=['#ffd84a','#8fb3ff','#ff9f7a','#5ee29a','#d3a6ff','#ff8fb8','#6fe3e3'];
 const cor=s=>PAL[[...String(s)].reduce((a,c)=>a+c.charCodeAt(0),0)%PAL.length];
-const av=(s,k)=>`<span class="av" style="--c:${cor(k||s)}">${esc((String(s).trim()[0]||'?').toUpperCase())}</span>`;
+const ICP={cart:'<path d="M3 4h2l2.4 11h10.8l2-8H6.2"/><circle cx="9.5" cy="19.5" r="1.2"/><circle cx="17" cy="19.5" r="1.2"/>',
+ fuel:'<path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3.5 21h13M7.5 9h5M15 8l3 2.5v7a1.5 1.5 0 0 0 3 0V11l-3-3"/>',
+ bolt:'<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>',
+ drop:'<path d="M12 3.5s6 6.3 6 10.5a6 6 0 0 1-12 0c0-4.2 6-10.5 6-10.5z"/>',
+ wifi:'<path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.8 16a4.8 4.8 0 0 1 6.4 0"/><circle cx="12" cy="19.3" r=".9"/>',
+ house:'<path d="M3.5 11L12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5.5h4V20"/>',
+ heart:'<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
+ fork:'<path d="M7 3v7.5M4.8 3v4.8a2.2 2.2 0 0 0 4.4 0V3M7 10.5V21M17.5 21V3.2c-2.2.6-3.5 3-3.5 6.3 0 2.4.9 3.5 3.5 3.5"/>',
+ play:'<rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M10.2 8.3l4.3 2.2-4.3 2.2zM8 20.5h8"/>',
+ monitor:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8.5 20.5h7M12 16v4.5"/>',
+ star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+ tag:'<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.8 8.8a1 1 0 0 1 0 1.4l-7.3 7.3a1 1 0 0 1-1.4 0z"/><circle cx="8" cy="8" r="1.2"/>'};
+const ICR=[[/mercad|feira|supermerc|açougue|acougue|padaria|hortifr/i,'cart','#ffd84a'],[/gasol|posto|combust|etanol|diesel|pneu|carro|\bmoto\b|oficina|\buber\b/i,'fuel','#ff9f7a'],
+ [/\bluz\b|energia|enel|equatorial/i,'bolt','#ffd84a'],[/água|\bagua\b|saneago/i,'drop','#6fe3e3'],[/internet|wi-?fi|fibra|telefone|celular\b/i,'wifi','#8fb3ff'],
+ [/aluguel|condom|\bcasa\b|limpeza|contas fixas|iptu/i,'house','#8fb3ff'],[/farmác|farmac|remédio|remedio|médic|medic|saúde|saude|dentista/i,'heart','#ff8fb8'],
+ [/almoço|almoco|jantar|lanche|restaur|ifood|pizza|comida|aliment/i,'fork','#ff9f7a'],[/netflix|spotify|stream|assinatura|youtube|prime video|disney/i,'play','#d3a6ff'],
+ [/\bpc\b|computador|notebook|monitor|eletrôn|eletron|\bssd\b/i,'monitor','#6fe3e3'],[/lazer|cinema|\bshow\b|viagem|\bjogo|\bgame/i,'star','#5ee29a']];
+const CATI={Mercado:'cart','Combustível':'fuel','Alimentação':'fork',Casa:'house','Saúde':'heart',Lazer:'star',Assinaturas:'play',Outros:'tag'};
+const av=(s,k)=>{const r=ICR.find(x=>x[0].test(s)),n=r?r[1]:(CATI[k]||'tag'),c=r?r[2]:cor(k||s);return `<span class="av" style="--c:${c}"><svg viewBox="0 0 24 24">${ICP[n]}</svg></span>`};
 const IC={l:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',r:'<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>'};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -223,16 +252,17 @@ function seed(){
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S)S=seed();
 if(!S.fixas)Object.assign(S,seedMes());
+const norm=()=>{if(!S.trab){S.trab={};for(const k in (S.ponto||{}))S.trab[k]=S.ponto[k].ex?'ex':1}};norm();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let tt,undoFn=null;const toast=(t='Salvo',u)=>{const e=$('toast');e.querySelector('span').textContent=t;undoFn=u||null;$('undo').hidden=!u;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),u?4500:1600)};
 $('undo').onclick=()=>{if(undoFn){undoFn();undoFn=null}$('toast').classList.remove('on')};
 const burst=el=>{if(!el)return;el.classList.remove('burst');void el.offsetWidth;el.classList.add('burst')};
-const exTag=()=>S.exemplo?'<p class="ex st">Dados de exemplo. Puxe a tela para baixo e toque na engrenagem para apagar.</p>':'';
+const exTag=()=>'';
 const head=(t,sub,p,n)=>`<div class="head st"><h1>${t}${sub?`<small>${sub}</small>`:''}</h1>${p?`<button class="rb" id="${p}" aria-label="Anterior">${IC.l}</button><button class="rb" id="${n}" aria-label="Próximo">${IC.r}</button>`:''}</div>`;
 
 /* números que sobem contando */
 const prev={};
-const FMT={brl:v=>brl(Math.abs(v)),brlneg:v=>'− '+brl(Math.abs(v)),hm:v=>hm(v),hms:v=>(v>=0?'+':'')+hm(v)};
+const FMT={int:v=>String(Math.round(v)),brl:v=>brl(Math.abs(v)),brlneg:v=>'− '+brl(Math.abs(v)),hm:v=>hm(v),hms:v=>(v>=0?'+':'')+hm(v)};
 function countUp(root){root.querySelectorAll('[data-n]').forEach(el=>{
   const to=+el.dataset.n,f=FMT[el.dataset.f],k=el.dataset.k,from=prev[k]??0;prev[k]=to;
   if(reduce||from===to){el.textContent=f(to);return}
@@ -283,10 +313,12 @@ function rMes(mode){
   </div>
   <div class="group sum st" id="sf">${av('Contas fixas','fixas')}<span>Contas fixas</span><b>${cnt('fixas',fix,'brl')}</b></div>
   <h2 class="st">Gastos fora do cartão</h2>
-  <div class="group st">${gs.slice(0,3).map(itG).join('')||'<div class="empty">Pix, dinheiro e débito entram aqui.</div>'}</div>
-  ${gs.length>3?`<button class="seeall st" id="vg">Ver todos (${gs.length})</button>`:''}`,mode);
+  <div class="group st">${gs.slice(0,2).map(itG).join('')||'<div class="empty">Pix, dinheiro e débito entram aqui.</div>'}</div>
+  ${gs.length>2?`<button class="seeall st" id="vg">Ver todos (${gs.length})</button>`:''}
+  <div class="mini st"><div id="goC"><span>Fatura atual</span><b>${brl(totFat(fkey(faturaDe(today()))))}</b></div><div id="goP"><span>Dias trabalhados</span><b>${trabMes(today().slice(0,7))} em ${MES[new Date().getMonth()]}</b></div></div>`,mode);
+  $('goC').onclick=()=>irPara('cartao');$('goP').onclick=()=>irPara('ponto');
   const setR=()=>{const v=num($('m-renda').value);if(v===ren)return;S.renda[mSel]=v;S.rendaPadrao=v;save();rMes();burst($('mh'));toast('Renda salva')};
-  $('m-renda').onchange=setR;$('m-renda').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+  $('m-renda').onchange=setR;{const ri=$('m-renda'),fit=()=>ri.style.width=Math.max(3,ri.value.length+.3)+'ch';fit();ri.oninput=fit}$('m-renda').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
   $('mh').onclick=e=>e.currentTarget.classList.toggle('open');
   $('sf').onclick=listaFixas;
   if($('vg'))$('vg').onclick=()=>openList(`Gastos de ${MESF[m-1].toLowerCase()}`,gs.map(itG).join(''),'+ Gasto',()=>formSimples(S.gastos,null,true));
@@ -357,77 +389,36 @@ function formCompra(c){
   ()=>{S.compras=S.compras.filter(x=>x!==c);save();rCartao();rMes()});
 }
 
-/* ---------- ponto ---------- */
+/* ---------- ponto: só os dias trabalhados ---------- */
 let pMes=today().slice(0,7);
-const NOMES=['Entrada','Saída almoço','Volta almoço','Saída','Entrada extra','Saída extra'];
-const esperado=d=>{const r=S.ponto[d],w=pd(d).getDay();if(r&&r.tipo==='f')return 0;if(w===6&&S.cfg.sabado)return S.cfg.sabado;return S.cfg.dias.includes(w)?S.cfg.jornada:0};
-const trab=b=>{let t=0;for(let i=0;i+1<b.length;i+=2)t+=tm(b[i+1])-tm(b[i]);return t};
-function saldoDia(d){const r=S.ponto[d];if(!r)return null;if(r.tipo==='a')return 0;
-  if(r.b.length%2)return d===today()?trab([...r.b,nowHM()])-esperado(d):null;return trab(r.b)-esperado(d)}
-const banco=()=>Object.keys(S.ponto).filter(d=>d<=today()).reduce((a,d)=>a+(saldoDia(d)||0),S.cfg.bancoIni||0);
-const proxBatida=()=>NOMES[(S.ponto[today()]?.b.length)||0]||'Batida';
-function rPonto(mode,novo){
-  const t=today(),r=S.ponto[t]||{b:[]},n=new Date(),agora=n.getHours()*60+n.getMinutes();
-  const bb=r.b.length%2?[...r.b,nowHM()]:r.b,tr=trab(bb),esp=esperado(t),sd=tr-esp;
-  const L=360,R=1320,X=v=>Math.max(0,Math.min(100,(v-L)/(R-L)*100));
-  let acc=0,spans='';for(let i=0;i+1<bb.length;i+=2){const a=tm(bb[i]),b=tm(bb[i+1]),cut=Math.max(a,Math.min(b,a+(esp-acc)));
-    if(cut>a)spans+=`<i style="left:${X(a)}%;width:${X(cut)-X(a)}%"></i>`;if(b>cut)spans+=`<i class="x" style="left:${X(cut)}%;width:${X(b)-X(cut)}%"></i>`;acc+=b-a}
-  const[y,m]=pMes.split('-').map(Number),dim=new Date(y,m,0).getDate(),f0=new Date(y,m-1,1).getDay();
-  let he=0,cells='';
-  for(let i=1;i<=dim;i++){const d=`${pMes}-${pad(i)}`,s=saldoDia(d);if(s>0)he+=s;
-    cells+=`<div data-d="${d}" class="${s>0?'p':s<0?'n':''}${d===t?' td':''}">${i}</div>`}
-  const bk=banco(),vh=S.cfg.salario?S.cfg.salario/220*(1+S.cfg.pct/100)*he/60:0;
+const trabMes=k=>Object.keys(S.trab).filter(d=>d.startsWith(k)).length;
+function rPonto(mode,pop){
+  const t=today(),[y,m]=pMes.split('-').map(Number),dim=new Date(y,m,0).getDate(),f0=new Date(y,m-1,1).getDay(),n=trabMes(pMes);
+  let cells='';
+  for(let i=1;i<=dim;i++){const d=`${pMes}-${pad(i)}`,w=new Date(y,m-1,i).getDay();
+    cells+=`<div data-d="${d}" class="${S.trab[d]?'on':''}${d===t?' td':''}${w===0||w===6?' fds':''}${pop===d?' pp':''}">${i}</div>`}
   paint($('v-ponto'),`
-  ${exTag()}
-  <div class="hero st" id="ph">
-    <div class="row"><div class="lbl sp">${n.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</div>${r.b.length?`<b class="${sd>=0?'pos':'neg'}">${cnt('hoje',sd,'hms')}</b>`:''}</div>
-    <div class="now">${pad(n.getHours())}<i>:</i>${pad(n.getMinutes())}</div>
-    <div class="day">${spans}<u style="left:${X(agora)}%"></u></div>
-    <div class="punch">${r.b.map((x,i)=>`<span${novo&&i===r.b.length-1?' class="pop"':''}>${x}</span>`).join('')||'<span style="background:none;padding:0;opacity:.7">Nenhuma batida hoje</span>'}</div>
-  </div>
-  <div class="duo">
-    <div class="st"><span>Banco de horas</span><b class="${bk>=0?'pos':'neg'}">${cnt('banco',bk,'hms')}</b></div>
-    <div class="st"><span>Extras em ${MES[m-1]}</span><b>${cnt('extras',he,'hm')}</b>${vh?`<span>≈ ${brl(vh)}</span>`:''}</div>
-  </div>
-  <div class="cal st"><div class="head"><h3>${MESF[m-1]} ${y}</h3><button class="rb" id="pp" aria-label="Mês anterior">${IC.l}</button><button class="rb" id="pn" aria-label="Próximo mês">${IC.r}</button></div>
-  <div class="dgrid">${['D','S','T','Q','Q','S','S'].map(x=>`<div class="h">${x}</div>`).join('')}${'<div class="e"></div>'.repeat(f0)}${cells}</div></div>`,mode);
-  $('ph').onclick=()=>formDia(t);
+  ${head('Ponto',MESF[m-1]+' '+y,'pp','pn')}
+  <div class="hero st" id="ph"><div class="lbl">Dias trabalhados</div>
+    <div class="row" style="align-items:baseline;gap:10px"><div class="now">${cnt('dias',n,'int')}</div><span class="lbl">de ${dim} dias</span></div>
+    <div class="bar"><i style="width:${n/dim*100}%;background:#ffd84a"></i></div></div>
+  <div class="cal st"><div class="dgrid big">${['D','S','T','Q','Q','S','S'].map(x=>`<div class="h">${x}</div>`).join('')}${'<div class="e"></div>'.repeat(f0)}${cells}</div>
+  <p class="note" style="margin:8px 4px 2px">Toque num dia para marcar ou desmarcar.</p></div>`,mode);
   const mv=k=>{pMes=addM(pMes,k);rPonto(k>0?'r':'l')};$('pp').onclick=()=>mv(-1);$('pn').onclick=()=>mv(1);
-  document.querySelectorAll('.dgrid div[data-d]').forEach(e=>e.onclick=()=>formDia(e.dataset.d));
+  document.querySelectorAll('#v-ponto .dgrid div[data-d]').forEach(e=>e.onclick=()=>toggleDia(e.dataset.d));
   setFab();
 }
-function bater(){const k=today();S.ponto[k]=S.ponto[k]||{b:[],tipo:'n'};const nm=NOMES[S.ponto[k].b.length]||'Batida';
-  S.ponto[k].b.push(nowHM());S.ponto[k].ex=0;save();rPonto(0,1);burst($('ph'));toast(`${nm} às ${nowHM()}`)}
-function formDia(d){
-  const r=S.ponto[d]||{b:[],tipo:'n'};
-  openSheet(`<h3>${pd(d).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</h3>
-  <div class="g2">${NOMES.slice(0,4).map((l,i)=>`<div><label for="p-b${i}">${l}</label><input id="p-b${i}" type="time" value="${r.b[i]||''}"></div>`).join('')}</div>
-  <details${r.b.length>4||r.tipo!=='n'?' open':''}><summary class="note" style="margin-top:12px;cursor:pointer">Mais opções</summary>
-  <div class="g2">${NOMES.slice(4).map((l,i)=>`<div><label for="p-b${i+4}">${l}</label><input id="p-b${i+4}" type="time" value="${r.b[i+4]||''}"></div>`).join('')}</div>
-  <label for="p-tipo">Tipo do dia</label><select id="p-tipo"><option value="n">Normal</option><option value="f"${r.tipo==='f'?' selected':''}>Folga ou feriado</option><option value="a"${r.tipo==='a'?' selected':''}>Atestado ou abonado</option></select></details>
-  ${botoes(!S.ponto[d],'Limpar dia')}`,
-  f=>{const b=NOMES.map((_,i)=>f['p-b'+i].value).filter(Boolean).sort(),tipo=f['p-tipo'].value;
-    if(!b.length&&tipo==='n')delete S.ponto[d];else S.ponto[d]={b,tipo};save();rPonto()},
-  ()=>{delete S.ponto[d];save();rPonto()});
-}
+function toggleDia(d){if(S.trab[d])delete S.trab[d];else S.trab[d]=1;save();rPonto(0,S.trab[d]?d:null);rMes()}
 
 /* ---------- ajustes ---------- */
 function rAjustes(mode){
-  const c=S.cfg,W=['Dom','Seg','Ter','Qua','Qui','Sex'];
+  const c=S.cfg;
   const t2=m=>m?`${pad(Math.floor(Math.abs(m)/60))}:${pad(Math.abs(m)%60)}`:'';
   paint($('v-ajustes'),`<div class="head st"><h1>Ajustes</h1><button class="rb" id="fecharAj" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <form id="fa"><h2 class="st">Cartão</h2>
   <div class="g2 st"><div><label for="a-f">Dia que fecha</label><input id="a-f" type="number" min="1" max="31" value="${c.fech}"></div>
   <div><label for="a-v">Dia que vence</label><input id="a-v" type="number" min="1" max="31" value="${c.venc}"></div></div>
   <div class="st"><label for="a-l">Limite (R$)</label><input id="a-l" inputmode="decimal" value="${c.limite}"></div>
-  <h2 class="st">Ponto</h2>
-  <div class="g2 st"><div><label for="a-j">Jornada por dia</label><input id="a-j" type="time" value="${t2(c.jornada)}"></div>
-  <div><label for="a-s">Jornada de sábado</label><input id="a-s" type="time" value="${t2(c.sabado)}"></div></div>
-  <div class="st"><label>Dias de trabalho</label><div class="row" style="flex-wrap:wrap">${W.map((w,i)=>i===0?'':`<label style="margin:0;display:flex;gap:6px;align-items:center;font-weight:600;color:var(--ink)"><input type="checkbox" id="a-d${i}" style="width:20px;min-height:20px;accent-color:#ffd84a"${c.dias.includes(i)?' checked':''}>${w}</label>`).join('')}</div></div>
-  <div class="g2 st"><div><label for="a-sal">Salário bruto (R$)</label><input id="a-sal" inputmode="decimal" value="${c.salario||''}" placeholder="opcional"></div>
-  <div><label for="a-p">Adicional extra (%)</label><input id="a-p" type="number" value="${c.pct}"></div></div>
-  <div class="st"><label for="a-b">Banco de horas inicial</label><input id="a-b" placeholder="ex. -2:30" value="${c.bancoIni?(c.bancoIni<0?'-':'')+t2(c.bancoIni):''}">
-  <p class="note">Sábado em branco = folga. Hora = salário ÷ 220.</p></div>
   <p class="note st">Tudo aqui é salvo sozinho.</p></form>
   ${S.exemplo?`<h2 class="st">Exemplos</h2><button id="limpa" class="st" style="width:100%">Apagar exemplos e começar</button>`:''}
   <h2 class="st">Backup</h2><p class="note st">Copie e guarde nas Notas. Para restaurar, cole abaixo.</p>
@@ -435,10 +426,10 @@ function rAjustes(mode){
   <textarea id="bk" class="st" rows="3" style="margin-top:10px" placeholder="Cole o backup aqui"></textarea>`,mode);
   $('fecharAj').onclick=()=>irPara(prevAba);
   const toMin=s=>{if(!s)return 0;const ng=s.trim().startsWith('-'),[h,m]=s.replace('-','').split(':').map(Number);return (ng?-1:1)*((h||0)*60+(m||0))};
-  const aplica=()=>{const f=$('fa');Object.assign(c,{fech:+f['a-f'].value||1,venc:+f['a-v'].value||1,limite:num(f['a-l'].value),jornada:toMin(f['a-j'].value)||480,sabado:toMin(f['a-s'].value),bancoIni:toMin(f['a-b'].value),salario:num(f['a-sal'].value),pct:+f['a-p'].value||50,dias:[1,2,3,4,5].filter(i=>f['a-d'+i]?.checked)});save();render();toast('Salvo')};$('fa').onsubmit=e=>{e.preventDefault();aplica()};$('fa').onchange=aplica;
-  if(S.exemplo)$('limpa').onclick=()=>{S.compras=S.compras.filter(x=>!x.ex);S.fixas=S.fixas.filter(x=>!x.ex);S.gastos=S.gastos.filter(x=>!x.ex);for(const k in S.ponto)if(S.ponto[k].ex)delete S.ponto[k];S.exemplo=0;save();render();rAjustes();toast('Exemplos apagados')};
+  const aplica=()=>{const f=$('fa');Object.assign(c,{fech:+f['a-f'].value||1,venc:+f['a-v'].value||1,limite:num(f['a-l'].value)});save();render();toast('Salvo')};$('fa').onsubmit=e=>{e.preventDefault();aplica()};$('fa').onchange=aplica;
+  if(S.exemplo)$('limpa').onclick=()=>{S.compras=S.compras.filter(x=>!x.ex);S.fixas=S.fixas.filter(x=>!x.ex);S.gastos=S.gastos.filter(x=>!x.ex);for(const k in S.trab)if(S.trab[k]==='ex')delete S.trab[k];S.exemplo=0;save();render();rAjustes();toast('Exemplos apagados')};
   $('cp').onclick=async()=>{const t=JSON.stringify(S);$('bk').value=t;try{await navigator.clipboard.writeText(t);toast('Backup copiado')}catch(e){$('bk').select();toast('Selecione e copie o texto')}};
-  $('rs').onclick=()=>{try{const o=JSON.parse($('bk').value);if(!o.cfg||!o.compras||!o.ponto)throw 0;S=o;if(!S.fixas)Object.assign(S,seedMes(),{fixas:[],gastos:[]});save();render();rAjustes();toast('Backup restaurado')}catch(e){toast('Backup inválido')}};
+  $('rs').onclick=()=>{try{const o=JSON.parse($('bk').value);if(!o.cfg||!o.compras||!o.ponto)throw 0;S=o;if(!S.fixas)Object.assign(S,seedMes(),{fixas:[],gastos:[]});norm();save();render();rAjustes();toast('Backup restaurado')}catch(e){toast('Backup inválido')}};
 }
 
 /* ---------- geral ---------- */
@@ -462,11 +453,11 @@ function openList(t,html,addTxt,onAdd){
 const ABAS=['mes','cartao','ponto','ajustes'];
 let aba='mes',fabTxt='';
 function setFab(){const b=$('fab');b.hidden=aba==='ajustes';
-  const h=aba==='mes'?'+ Gasto':aba==='cartao'?'+ Compra no cartão':`Bater ponto<small>${proxBatida()}</small>`;
+  const h=aba==='mes'?'+ Gasto':aba==='cartao'?'+ Compra no cartão':(S.trab[today()]?'Hoje marcado ✓':'Marcar hoje');
   if(h!==fabTxt){fabTxt=h;b.querySelectorAll('.fl').forEach(e=>e.remove());b.insertAdjacentHTML('beforeend',`<span class="fl">${h}</span>`)}}
 $('fab').addEventListener('pointerdown',e=>{const b=$('fab'),r=b.getBoundingClientRect(),s=Math.max(r.width,r.height)*2.2,sp=document.createElement('span');
   sp.className='rp';sp.style.cssText=`width:${s}px;height:${s}px;left:${e.clientX-r.left-s/2}px;top:${e.clientY-r.top-s/2}px`;b.appendChild(sp);setTimeout(()=>sp.remove(),600)});
-$('fab').onclick=()=>aba==='mes'?formSimples(S.gastos,null,true):aba==='cartao'?formCompra():bater();
+$('fab').onclick=()=>aba==='mes'?formSimples(S.gastos,null,true):aba==='cartao'?formCompra():(toggleDia(today()),toast(S.trab[today()]?'Hoje marcado':'Hoje desmarcado'));
 function moveInd(){const b=document.querySelector('.tabs button[aria-current=true]'),i=$('ind');if(!b){i.style.opacity=0;return}i.style.opacity=1;i.style.width=b.offsetWidth+'px';i.style.transform=`translateX(${b.offsetLeft}px)`}
 function render(){rMes();rCartao();rPonto();setFab()}
 let prevAba='mes';
@@ -488,7 +479,6 @@ addEventListener('resize',moveInd);
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 let lastT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<300&&!e.target.closest('input,select,textarea'))e.preventDefault();lastT=n},{passive:false});
 rMes(1);rCartao();rPonto();setFab();moveInd();
-setInterval(()=>{if(aba==='ponto'&&$('sheet').hidden)rPonto()},30000);
 }
 </script>
 
