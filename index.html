@@ -595,9 +595,9 @@ nyxIdle();
 
 /* ---------- Modo Sakura: gatinho e pétalas ---------- */
 const NFRS={n:['Oi! Bora cuidar das contas?','Você tá indo bem!','O gatinho aprova!','Hoje tá um dia lindo!'],happy:['Eba!','Arrasou!','Que orgulho de você!'],worried:['Hmm, bora segurar os gastos?','A sobra tá apertadinha...'],sleep:['Zzz... boa noite!','Hora de descansar!']};
-const CATR=[['...a......a.....','..apa....aoa....','..awwaaaaaooa...','.awwwwwwwoooa...','.awwkwwwwkwoa...','.awwwwppwwwwa...','.aoowwwwwwwwa...','..aooowwwwwa..aa','..aoowwwwwwa.ao.','..awwwwwoowa.ao.','..awwawwawwaao..','..aaaaaaaaaa....'],
- ['...a......a.....','..apa....aoa....','..awwaaaaaooa...','.awwwwwwwoooa...','.awwkwwwwkwoa...','.awwwwppwwwwa...','.aoowwwwwwwwa..a','..aooowwwwwa.ao.','..aoowwwwwwa.ao.','..awwwwwoowa.ao.','..awwawwawwaa...','..aaaaaaaaaa....']];
-const CATP={a:'#7a5563',w:'#fffafc',p:'#ff9cbc',k:'#3a2630',o:'#f39a45'};
+const CATR=[['...a......a.....','..apa....apa....','..aooaaaaaooa...','.aoododdodooa...','.aookowwokooa...','.aowwwppwwwoa...','.aoowwwwwwooa...','..aodwwwwdoa..ao','..aoowwwwooa.ao.','..adowwwwoda.ad.','..awwawwawwaao..','..aaaaaaaaaa....'],
+ ['...a......a.....','..apa....apa....','..aooaaaaaooa...','.aoododdodooa...','.aookowwokooa...','.aowwwppwwwoa...','.aoowwwwwwooa..a','..aodwwwwdoa.ao.','..aoowwwwooa.ad.','..adowwwwoda.ao.','..awwawwawwaa...','..aaaaaaaaaa....']];
+const CATP={a:'#6e4a3a',w:'#fffafc',p:'#ff9cbc',k:'#3a2630',o:'#f08a2c',d:'#c45e18'};
 const catSvg=r=>'<svg viewBox="0 0 16 12" shape-rendering="crispEdges">'+r.map((l,y)=>[...l].map((c,x)=>CATP[c]?`<rect x="${x}" y="${y}" width="1.04" height="1.04" fill="${CATP[c]}"/>`:'').join('')).join('')+'</svg>';
 {let t=0;setInterval(()=>{if(S.cfg.tema==='sakura'){t^=1;$('cat').innerHTML=catSvg(CATR[t])}},700);$('cat').innerHTML=catSvg(CATR[0]);
  $('cat').onclick=()=>{const c=$('cat');c.classList.remove('jump');void c.offsetWidth;c.classList.add('jump');const b=$('nyxb');b.textContent='Miau!';b.hidden=false;clearTimeout(b._t);b._t=setTimeout(()=>b.hidden=true,1600)}}
