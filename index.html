@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Cartão e ponto</title>
-<meta name="claude:search" content="Aplicativo pessoal de bolso para controlar renda mensal, contas fixas, gastos, fatura do cartão de crédito e folha de ponto. Mostra quanto sobra ou falta no mês e marca num calendário os dias trabalhados. Tem temas com mascote em pixel art: Nyx, roxo e estrelado, e Sakura, rosa com pétalas de cerejeira e um gatinho. Visual escuro de app de celular com cartões em degradê, números que sobem contando e abas embaixo com indicador deslizante.">
+<meta name="claude:search" content="Aplicativo pessoal de bolso para controlar renda mensal, contas fixas, gastos, fatura do cartão de crédito e folha de ponto. Mostra quanto sobra ou falta no mês e marca num calendário os dias trabalhados. Tem temas com mascote em pixel art: Nyx, roxo e estrelado, e Bibi, rosa com pétalas de cerejeira e um gatinho. Visual escuro de app de celular com cartões em degradê, números que sobem contando e abas embaixo com indicador deslizante.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Controle">
@@ -495,7 +495,7 @@ function rAjustes(mode){
   <div class="g2 st"><div><label for="a-f">Dia que fecha</label><input id="a-f" type="number" min="1" max="31" value="${c.fech}"></div>
   <div><label for="a-v">Dia que vence</label><input id="a-v" type="number" min="1" max="31" value="${c.venc}"></div></div>
   <div class="st"><label for="a-l">Limite (R$)</label><input id="a-l" inputmode="decimal" value="${c.limite}"></div>
-  <h2 class="st">Aparência</h2><label class="st" style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;background:var(--panel);border-radius:14px;padding:12px 14px;margin:0"><span style="flex:1">Tema</span><select id="a-tema" style="width:auto;min-height:40px"><option value="nyx"${c.tema==='nyx'?' selected':''}>Modo Nyx</option><option value="sakura"${c.tema==='sakura'?' selected':''}>Modo Sakura</option><option value="padrao"${c.tema==='padrao'?' selected':''}>Padrão</option></select></label>
+  <h2 class="st">Aparência</h2><label class="st" style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;background:var(--panel);border-radius:14px;padding:12px 14px;margin:0"><span style="flex:1">Tema</span><select id="a-tema" style="width:auto;min-height:40px"><option value="nyx"${c.tema==='nyx'?' selected':''}>Modo Nyx</option><option value="sakura"${c.tema==='sakura'?' selected':''}>Modo Bibi</option><option value="padrao"${c.tema==='padrao'?' selected':''}>Padrão</option></select></label>
   <p class="note st">Tudo aqui é salvo sozinho.</p></form>
   ${S.exemplo?`<h2 class="st">Exemplos</h2><button id="limpa" class="st" style="width:100%">Apagar exemplos e começar</button>`:''}
   <h2 class="st">Backup</h2><p class="note st">Copie e guarde nas Notas. Para restaurar, cole abaixo.</p>
