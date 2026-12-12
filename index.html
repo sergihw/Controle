@@ -490,6 +490,8 @@ setInterval(()=>{if(aba==='ponto'&&$('sheet').hidden)rPonto()},30000);
 }
 </script>
 
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
+<script>if('serviceWorker' in navigator){let had=!!navigator.serviceWorker.controller,done=false;
+navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});
+navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})});}</script>
 </body>
 </html>
