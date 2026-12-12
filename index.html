@@ -132,8 +132,12 @@ button.ghost{background:none;color:var(--mut);padding:0 8px}
 @keyframes rp{to{transform:scale(1);opacity:0}}
 .burst{animation:burst .6s var(--out)}
 @keyframes burst{0%{box-shadow:0 0 0 0 #ffd84ad0,0 14px 30px -18px #000c}100%{box-shadow:0 0 0 22px #ffd84a00,0 14px 30px -18px #000c}}
-.tabs{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));z-index:5}
-.tabs .ind{position:absolute;top:6px;left:0;height:56px;border-radius:16px;background:var(--panel2);transition:transform .45s var(--spring),width .3s;z-index:-1}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));z-index:5}
+.tabs .ind{position:absolute;top:6px;left:0;height:56px;border-radius:16px;background:var(--panel2);transition:transform .45s var(--spring),width .3s,opacity .3s;z-index:-1}
+.gear{position:fixed;top:calc(env(safe-area-inset-top,0px) + 4px);left:50%;width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;background:var(--panel);color:var(--mut);z-index:7;display:grid;place-items:center;box-shadow:0 4px 14px -6px #0008;transform:translate(-50%,var(--gy,-70px)) rotate(var(--gr,0deg));opacity:var(--go,0);transition:transform .5s var(--spring),opacity .3s}
+.gear.drag{transition:none}
+.gear svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(hover:hover) and (pointer:fine){.gear{--gy:0px;--go:.45;left:auto;right:16px;transform:none}.gear:hover{opacity:1}}
 .tabs button{border:0;background:none;color:var(--mut);font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;font-weight:700;border-radius:16px}
 .tabs button[aria-current=true]{color:var(--ink)}
 .tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .4s var(--spring)}
@@ -173,8 +177,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--y)}
   <button data-t="mes" aria-current="true"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Mês</button>
   <button data-t="cartao"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg>Cartão</button>
   <button data-t="ponto"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Ponto</button>
-  <button data-t="ajustes"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Ajustes</button>
 </nav>
+<button class="gear" id="gear" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 <div id="sheet" class="sheet" hidden></div>
 <div id="toast" class="toast"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Salvo</span><button id="undo" hidden>Desfazer</button></div>
 
@@ -221,7 +225,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let tt,undoFn=null;const toast=(t='Salvo',u)=>{const e=$('toast');e.querySelector('span').textContent=t;undoFn=u||null;$('undo').hidden=!u;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),u?4500:1600)};
 $('undo').onclick=()=>{if(undoFn){undoFn();undoFn=null}$('toast').classList.remove('on')};
 const burst=el=>{if(!el)return;el.classList.remove('burst');void el.offsetWidth;el.classList.add('burst')};
-const exTag=()=>S.exemplo?'<p class="ex st">Dados de exemplo. Apague em Ajustes.</p>':'';
+const exTag=()=>S.exemplo?'<p class="ex st">Dados de exemplo. Puxe a tela para baixo e toque na engrenagem para apagar.</p>':'';
 const head=(t,sub,p,n)=>`<div class="head st"><h1>${t}${sub?`<small>${sub}</small>`:''}</h1>${p?`<button class="rb" id="${p}" aria-label="Anterior">${IC.l}</button><button class="rb" id="${n}" aria-label="Próximo">${IC.r}</button>`:''}</div>`;
 
 /* números que sobem contando */
@@ -409,7 +413,7 @@ function formDia(d){
 function rAjustes(mode){
   const c=S.cfg,W=['Dom','Seg','Ter','Qua','Qui','Sex'];
   const t2=m=>m?`${pad(Math.floor(Math.abs(m)/60))}:${pad(Math.abs(m)%60)}`:'';
-  paint($('v-ajustes'),`${head('Ajustes')}
+  paint($('v-ajustes'),`<div class="head st"><h1>Ajustes</h1><button class="rb" id="fecharAj" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <form id="fa"><h2 class="st">Cartão</h2>
   <div class="g2 st"><div><label for="a-f">Dia que fecha</label><input id="a-f" type="number" min="1" max="31" value="${c.fech}"></div>
   <div><label for="a-v">Dia que vence</label><input id="a-v" type="number" min="1" max="31" value="${c.venc}"></div></div>
@@ -427,6 +431,7 @@ function rAjustes(mode){
   <h2 class="st">Backup</h2><p class="note st">Copie e guarde nas Notas. Para restaurar, cole abaixo.</p>
   <div class="g2 st"><button id="cp">Copiar backup</button><button id="rs">Restaurar</button></div>
   <textarea id="bk" class="st" rows="3" style="margin-top:10px" placeholder="Cole o backup aqui"></textarea>`,mode);
+  $('fecharAj').onclick=()=>irPara(prevAba);
   const toMin=s=>{if(!s)return 0;const ng=s.trim().startsWith('-'),[h,m]=s.replace('-','').split(':').map(Number);return (ng?-1:1)*((h||0)*60+(m||0))};
   const aplica=()=>{const f=$('fa');Object.assign(c,{fech:+f['a-f'].value||1,venc:+f['a-v'].value||1,limite:num(f['a-l'].value),jornada:toMin(f['a-j'].value)||480,sabado:toMin(f['a-s'].value),bancoIni:toMin(f['a-b'].value),salario:num(f['a-sal'].value),pct:+f['a-p'].value||50,dias:[1,2,3,4,5].filter(i=>f['a-d'+i]?.checked)});save();render();toast('Salvo')};$('fa').onsubmit=e=>{e.preventDefault();aplica()};$('fa').onchange=aplica;
   if(S.exemplo)$('limpa').onclick=()=>{S.compras=S.compras.filter(x=>!x.ex);S.fixas=S.fixas.filter(x=>!x.ex);S.gastos=S.gastos.filter(x=>!x.ex);for(const k in S.ponto)if(S.ponto[k].ex)delete S.ponto[k];S.exemplo=0;save();render();rAjustes();toast('Exemplos apagados')};
@@ -460,13 +465,22 @@ function setFab(){const b=$('fab');b.hidden=aba==='ajustes';
 $('fab').addEventListener('pointerdown',e=>{const b=$('fab'),r=b.getBoundingClientRect(),s=Math.max(r.width,r.height)*2.2,sp=document.createElement('span');
   sp.className='rp';sp.style.cssText=`width:${s}px;height:${s}px;left:${e.clientX-r.left-s/2}px;top:${e.clientY-r.top-s/2}px`;b.appendChild(sp);setTimeout(()=>sp.remove(),600)});
 $('fab').onclick=()=>aba==='mes'?formSimples(S.gastos,null,true):aba==='cartao'?formCompra():bater();
-function moveInd(){const b=document.querySelector('.tabs button[aria-current=true]'),i=$('ind');i.style.width=b.offsetWidth+'px';i.style.transform=`translateX(${b.offsetLeft}px)`}
+function moveInd(){const b=document.querySelector('.tabs button[aria-current=true]'),i=$('ind');if(!b){i.style.opacity=0;return}i.style.opacity=1;i.style.width=b.offsetWidth+'px';i.style.transform=`translateX(${b.offsetLeft}px)`}
 function render(){rMes();rCartao();rPonto();setFab()}
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{if(aba===b.dataset.t)return;
-  const dir=ABAS.indexOf(b.dataset.t)>ABAS.indexOf(aba)?'r':'l';aba=b.dataset.t;
-  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-current',x===b));moveInd();
+let prevAba='mes';
+function irPara(t){if(aba===t)return;const dir=ABAS.indexOf(t)>ABAS.indexOf(aba)?'r':'l';if(t==='ajustes')prevAba=aba;aba=t;
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-current',x.dataset.t===t));moveInd();
   ABAS.forEach(v=>$('v-'+v).hidden=v!==aba);
-  ({mes:rMes,cartao:rCartao,ponto:rPonto,ajustes:rAjustes})[aba](dir);setFab();window.scrollTo(0,0)});
+  ({mes:rMes,cartao:rCartao,ponto:rPonto,ajustes:rAjustes})[aba](t==='ajustes'?'u':dir);setFab();window.scrollTo(0,0)}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>irPara(b.dataset.t));
+/* engrenagem: aparece ao puxar a tela para baixo */
+{const g=$('gear');let y0=null,pulled=0,gt;
+ const setG=(y,o,r)=>{g.style.setProperty('--gy',y+'px');g.style.setProperty('--go',o);g.style.setProperty('--gr',r+'deg')};
+ const hideG=()=>{clearTimeout(gt);setG(-70,0,0)};
+ addEventListener('touchstart',e=>{if(scrollY<=2&&$('sheet').hidden&&aba!=='ajustes'&&e.touches.length===1){y0=e.touches[0].clientY;pulled=0;g.classList.add('drag')}else y0=null},{passive:true});
+ addEventListener('touchmove',e=>{if(y0===null)return;const d=e.touches[0].clientY-y0;if(d<=0)return;pulled=Math.min(d,140);const p=Math.min(1,pulled/80);setG(-70+p*76,p,pulled*2.6)},{passive:true});
+ addEventListener('touchend',()=>{if(y0===null)return;y0=null;g.classList.remove('drag');if(pulled>=60){setG(6,1,360);clearTimeout(gt);gt=setTimeout(hideG,4000)}else hideG()});
+ g.onclick=()=>{hideG();irPara('ajustes')};}
 addEventListener('resize',moveInd);
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
