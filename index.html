@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Cartão e ponto</title>
-<meta name="claude:search" content="Aplicativo pessoal de bolso para controlar renda mensal, contas fixas, gastos, fatura do cartão de crédito e folha de ponto. Mostra quanto sobra ou falta no mês e marca num calendário os dias trabalhados. Tem um modo Nyx, roxo e estrelado, com uma mascote em pixel art. Visual escuro de app de celular com cartões em degradê, números que sobem contando e abas embaixo com indicador deslizante.">
+<meta name="claude:search" content="Aplicativo pessoal de bolso para controlar renda mensal, contas fixas, gastos, fatura do cartão de crédito e folha de ponto. Mostra quanto sobra ou falta no mês e marca num calendário os dias trabalhados. Tem temas com mascote em pixel art: Nyx, roxo e estrelado, e Sakura, rosa com pétalas de cerejeira e um gatinho. Visual escuro de app de celular com cartões em degradê, números que sobem contando e abas embaixo com indicador deslizante.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Controle">
@@ -211,12 +211,34 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--y)}
 .bub{position:absolute;right:-6px;bottom:94px;background:var(--panel);color:var(--ink);border:2px solid var(--y);border-radius:16px 16px 4px 16px;padding:8px 12px;font-size:14px;font-weight:700;width:max-content;max-width:min(230px,70vw);line-height:1.35;animation:pop .35s var(--spring);box-shadow:0 8px 20px -10px #000a}
 #nyxfx i{position:absolute;left:26px;top:30px;width:9px;height:9px;background:#ffe27a;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:spk .75s var(--out) forwards}
 @keyframes spk{to{transform:translate(var(--dx),var(--dy)) scale(.3) rotate(90deg);opacity:0}}
+
+/* modo Sakura */
+:root.sakura{--bg:#fff4f7;--ink:#3b1e2b;--mut:#9b6b7e;--line:#f5d6e1;--panel:#ffffff;--panel2:#ffe4ee;--y:#ff6f9f;--yi:#ffffff;--pos:#1f9a66;--neg:#d6335f;color-scheme:light}
+:root.sakura body{background:linear-gradient(180deg,#ffe0ea 0%,#fff4f7 45%) fixed}
+.sakura .hero{background:radial-gradient(120% 90% at 100% 0%,#ffb3cc 0%,#f2709d 55%,#de4f85 100%);box-shadow:0 14px 30px -18px #c2356b99}
+.sakura .hero::after{background:radial-gradient(circle,#ffffff55,#ffffff00 70%)}
+.sakura .hero.bad{background:radial-gradient(120% 90% at 100% 0%,#ff9a8a 0%,#e0485f 60%,#b8304a 100%)}
+.sakura .slab{background:#fff;color:#d63a72;box-shadow:0 8px 20px -10px #b0305f88}
+.sakura .bar{background:#ffffff40}
+.sakura .bar i[style*="#ffd84a"]{background:#fff!important}
+.sakura .fab{background:linear-gradient(180deg,#ff9cbf,#ff6f9f 60%,#f0558b);color:#fff;box-shadow:0 12px 26px -10px #ff6f9faa,inset 0 1px 0 #fff8}
+.sakura .burst{animation-name:burstS}
+@keyframes burstS{0%{box-shadow:0 0 0 0 #ff8fb6d0}100%{box-shadow:0 0 0 22px #ff8fb600}}
+.sakura .hero .pos{color:#fff}
+#nyx.sk #nyxs,#nyx.sk.fds #nyxs{background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAwAAAABICAYAAABBYpISAAASSklEQVR42u3df3DU9Z3H8dducgKhhl+Sy4k/oMGg4lhIEbgERD16U34MBUZv4Khzd53UOzpXTzmjoI5YBw6EFjidOWy1HR1RMyMjFgXuKr1iNRxBiZx3sRGJpGgwTQhhUglwQvb+2Hy/fPe7P7K/9/vJPl8zmWy++93l8f3yyTfvz/f73l2JEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCHR40vnkw0qKArEs975iz0+L+4M/Pjxm+snhBBCSJYmAKFFQ7xPF/BMMYEfP35z/YQQQgjJ8gQgWDyEPsWyqrKYj3mprjmsmMhVEYEfP35z/YQQQgjJ8gTAWTz0VzT0X0xkv4jAjx+/uX5asPDjx48fP/4sTwCSKR6OtnVFXF7ffCrrRQR+/PjN9dOChR8/fvz48afm9yVbPPRXOBxt69L40hExi4fwQiLzRQR+/PjN9dOChR8/fvz48afu96WreHAWDFNuvEbvf3Q85H7nsthnEzP3H4IfP35z/bRg4cePHz9+/Onx+5IBTysbGXa/VTzEKhD6WyeT7QT48eM3108LFn78+PHjx58+f8ITAHfxsOSOb/R7ZjBaIfHzf/yZGl7+lb38/o+ezdhZRPz48ZvrpwULP378+PHjT5/fn2yvUrxnDWPNZhpe/pUqtvxAFTOmqGLGFG2+8fs698qvJfnifkU0fvz4B7Y/3hYmOdqVnNs2vnSEltzxDY0vHRGy3JngxCgzbvz48ePHj99r/sJEVo7UOpBo8SBJ7d09wRsjJW0/KP3zHOkneyRJN9w7L2OzL/z48Zvpd05iInmdB8ba//zvmGdUxpeOiLHNwYNoJluw8OPHjx8//lz7E5oA1DefsosICxMJ6y4WSoqLIn638ofvb7VvH+s4l7ECCD9+/Ob6I01iEmlhsu63zqSEtTDpWUdPJX78+PHjxz9w/QlNAJZVldmvPG7v7lFl+ZioxYIV58/u78sO/Kte0j/Z61a+8aSmlY3M2H8Cfvz4TfWnt4VpfOkIu4VJ2w9KkjZLqljzlxq89C/w48ePHz/+Ae33J9o/vKyqTMuqynSs45yOtnWFFAXu4uHDd3Zr767tMZ+/8o0nVfnGk7r/o2f7+odDL2Uozf3P+PHjN8efqRYm+zFWC1NfTGnBwo8fP378+FPx+1PZIHfR4C4eIt2OtWNmPXqXshn8+PGb43deWUikhcn9PVIL0x+aWiRlvgULP378+PHj94LfrzQUEe5EKhj6KyJyFfz48ZvhX1ZVpvrmU6pvPqX9R1pjHiytr/5amBrefV+tJ0+q9eRJu4UJP378+PHjH+j+wlQ3yppxjBs92L5988y5EZdHu53L4MeP3xy/9RZqL9U1q6S4K+aLk61Jy80z5ypWC5MUvIpx7pVfZ/wqBn78+PHjx+8Fvz/V4mFowTANLRgWdrt111a17tpq3460ztCCYXGdkcxk8eN2Jnobf377Gf+589OChR8/fvz48SfnT+kKQOuurSpfsFJTx0vSpWLm4NFhKi6bYK9j3b59grPgGaaDRyPvkGydWXTakrkd7T8Uf/74yxesVGf7oZDlo0q+GdF8rvNo2Hrs/+y1MMU6kyIDWrDw48ePHz/+dCWlCUBx2QR1th/SnMpvak9jq8aNGKrrrxyuzvZD+qrjuL2OJHu9phOndazrjOZMHKPO9kMaPGp81Bc3ZDqWLZnb7p9z7S9fsFKS1Na4I6a/dOIiSdKRnevxp8FvFf9zKoPF/J79h6KO/0jrMf5FCxZ+/Pjx48efZb8/HRsx9+YSjRsx1L4daz1JGjdiaMh6uSoekk1388cqLpug7uaPPeEvnbhIbY071Na4wy6QY613ZOd6lS9YiT9NsSbATSdO2wV+tPWaTpzWnsbWkPUY//nbgkULGX7GP+Of/c/4ycX4KUzXxqz4drl++MoHenrp5Ngb3XUmbJ1cF5+R0ta4I671vOB3Wq0iOpLfWlZcNsEuovGnnj37D+nppZODvwPP7Im93j/M0dNLJ2vP/kOMf6WnBcvkFkST/UMLhtm/g+7bbn/pxEVR18fP+KeFmBZW0YKb9fGTlisAM2ZP14zZ0/XBz5drxuzpMdez1nGul8vizTrz7P6Ktd6Rnevt717wJ7rMOoOLP3354TN7Yhb/sdZj/CvlFizrCoykkD8I7hYs6wqMe71ct5CZ6I80TmK1mSmBF8ThZ/yb4JfhLcTO1lTrqnSs/R9tPfxmjp+UJwBfdRzXw5t2hnxZ/c/9rdd54C2ZFnf7A/789n/Vcdw+qFhf0ca/ez3Gf3pieguiyf7O9kN6fHGJiotOq7jotB5fXBJ2Rq6/9fAz/k31R7oy2t8y6xhqLaOFNX/9uR4/SbUAOT+6+MKBL/XaqheDTzb9a1ELBknatin4ws0LB74M3tkRvJQxZt5yjRs9OGs73e23d0Y/fuv2hQNfqkhjJOHHz/jPtl8DqAURP3785vojvW4t2hXUSOtdfv0dtLDmsT/X46cwleLhy1eb9bW7yuzvkXLmpvkqPvtJ6JnD0ZK/oVC9FRfkbyjM6g7Hjx+/uX5FaS2UlFALojzSgoUfP36z/fG0kjnXi/QmCvJAC2uy6+E3d/wUJls8SNLC5x/Sbf9RpUefuz9s3b+t/Bs9v/8F/Vlf8XDv3f+ip1582Ib3VlzQU+t2a98XdTkpfvLB7w7+7PmtrJpcKUl6fv8LIb+4pvi9NP4VowXRmZ2z/i6u9bZdVSkvtJDhx4/fTL8GQAvrgu+Enlne+csdca23bdN6/IaPn5RP3+37ok6qDt52FhLP738hpIhzFg9Prdt96bEKf2ukaWUjVd98Kis7dKD6JWnTXd+zb6949Rf4s+yP9otrit+r43+gtWDhx4+fFkr2P+Mn2+Mn7gmA9Ufd+tjhsCJCkqpDiwhn0eAsHvo7a5iJSzL55ndPYKwz0PizN36cs3TGPy1M+PHjx48fv1f8hZk6m3gpu0O+u4uHSMVCNt+LdSD7x984yb69pnoz/hyMH2sbTPV7afzTgvgwLWT4Gf+GjJ9IJ7BoYcXvpfGTtgnA/DtXxbeebpUkvbl9XdQPLsjFizLw48dvnj9TLXy/PXIGfw5byPAz/k0fP1KwjXXFq79IuAXUK34l2cKK34zxk/IE4L1Pgx/e8d6Gh/SjB5/UDx6ojrje55+26aqvl+rffvycVm94SF4Jfvz4ve9PpIXpVOdUu2i4MPxuFZ5+UReG363u5heNaMHCj58WXPP9UvC1a5KZLaCmt7Ca7s/G+ClMtXjoee03Klp8u73sr64aK0m67b5HQzdyy5qw5a0rt2rM+uU5LX7w48dvpj+TLUxNbZ348ePHn5MWVq/s/2RbWPGbMX7S+hqAmulTtU/Sj0dP1ANb1mhXX7Ewb8saLSy+Uq93n1C1v1ir5c3gx4/fTD8tWPjx48ePH3+GrwDUN5+S3+dXz2u/sZc5bz/Q0ahdtcH37O062KRtKzbou5seDHuelpbP7bOIxzrOZe2tmPDjx2+uX7Rg4cePHz9+/Mrai4DjeX9vZ+HgzLYVG+RuHRg79iq1tHwu5wsYMllE4MeP31w/LVj48ePHjx9/evz+xB8SCHkhg7tQ6DrYFLYsWpzFg1U4HOs4m+Hdjh8/fnP9itnCJAVbmPZtWaMaSTV9B8+FxVdKkqr9xZKHW7Dw48ePHz/+bPj7nQCcv9jjk6T65s6Qn61iwTkDibdwsFJVuzbqvycF0rKB+PHjN9evVFqYpk9Vl79Y21Zs0OvdJ6K2MPl9/qx+7gJ+/Pjx48efa39hvGcNg3/YRwWk4KWL1pVb7Xt/N2ORfr/pqbBHNX3aEvUZd1w5WYtOfCBJqlvyiKpq12rc6MFqajujYx1ndf5ij29QQVEgXWc98ePHb6pftGDhx48fP378afQXJnMW0cqY9ct1y9eHRywUPjzb3e/zXnvFZaqqXau6JY+EtA84z1Jm4iwofvz4zfGHtzCNsl88FamFKd64W5iOdZzTsY6zGjd6iPDjx48fP/6B7C9MppCQ64UMU1feE7bu1Chg56xltauFwP38mSqE8OPHb5a/vrlT08pGhVzJSEcLkzV5CTUPCaT/si9+/Pjx48fvHX9Sf6Afm7UkIEkb63ZJUkg7QazZivuShdVDXFM1T5L0xNu1GTxziB8/fpP9t5ZfHfjtkc98QwovDznA/W7GopD1rntne9TneGPMFPu21cIkxxWNprZO36CCokAmrmLgx58uv/U7O2b98jC/4mjhs/xWAVFVuxY/fvx55i9Mpnj40S+DH0+s73zPLiISLR6s1FTN072r5qq4bIJUrUCmiwj8+PGb6Xe2MFkvmipafLtueHeHpODrEiTplgmPR3z8ex8/rg/Pdmt1V7Oc/ZQtLZ+rqnZtxluY4vVf9/eR/Z/81Aw/+z/zfhNb+PDjx+8tf1IfBPZVx/+EHADjKRoiFQ91Sx7R658dliR1N3+sbAU/fvzm+d0Htq6DTSF+63Lq5PL5mjS2RpJ0uGVjyHOs7moOeYxzuzL72oX4/eM0X2PvCfpbfmaen/2fHX+mW/jw48c/sP0JTwCeeLvWp2rZLQT3zZyf0BlDdzbW7ZLWKWstEPjx4zfXb8X68BRnMXZpQtKgvX2F54aKGj3YsFGzRzdo9ugFIdtrnbnNRWL6Gxu0va/wbFSJJqpddzY2SDMM8bP/M5qaqnna8s6bCT0m1u/0658dVk3VPD3xdi1+/PjzyJ/UFYB9X9SFvZVgMsWD8y0Er73isqwdQPHjx2+u39k/6XwRVU3VPD363P3BH6o3a29HhV183rtqriRpy7o3w9qerOcbuea7nvJvn1hhF58m+tn/ooUPP378nvUnNQFo7+5JuF3AS8GPH7+5/kjFl5U11ZslSXs7KuxlezsqpHW7JUkLr56khUsmKdaHmXnBv33iJf/2ieb52f+ihQ8/fvye9ic1ASgpLtLvT/5fUmcMvRD8+PGb63eetXXnvpnz9afr7pG0U6EvQA1+X7h0UkLPlzP/u6H+vi4rc/zsf9HChx8/fi/7k9pg622M0lk8VNWu1dkLf8xKDzF+/PjN9d9afnUgXS1M7rdQw48fP378+PPBn9QVgJ599Sq6bVpavyuLl1Lx48dvrp8WLPz48ePHjz+1+JN50A13zlRvoFeDZ01Rb6A35Oe6JY9o8KwpuvaKy1zrXdQHz+xUb+CiBs+6xf5+7RWX9f3cm7WNxm+m/4+DT7D/8aukuCilMybyQAsWfvz48ePHn0t/Upc8BhUM7fskxYDjKYKLOup3avS0BWHLw+9zP9an8xfPZOUSDH78+M31R2th+vNXnrDX+a+lj4U8JtZ9kjdasPDjx48fP34v+zWooCgwqKAo4LxtfXW/vzfkZ+c6zvsiPU+2Zj34zfQf//eX2f956n+scrH9/IF3PwoMKbw84P7uNLrvd94X7fF/PX56AD9+/Pjx48efRFHhLtJiFRBeCn5v+//EH/rltW1g/OQu15eOCgwqGBpivL50VMBaXllS7vIHl+HHjx8/fvz56i/M5oaePtkuk4M/N4Vpb0D61vBSe9lbp9vY//jtHOs4G3PZoc7gJdZRUxdIkvy+gL3MS/7eQNDo90X2X4o3/ex/L+5/n8xOwJjxY+r+Z/zk7/HTrzQWab0BqWxutXojzE2c9/UGstvygN98v1X0t5zv9uwkhfGTm5y/2ONzFnCRlluTyG8NL424fblOb0CqueYm22cZrW2w/gBEWs7+Z//H2v+mx+vjx/T9z/jJ3+NnWq8A1Fxzk3174/H/tYsEU87g4s9t3MZBBUWB8xd7fNZ2WG6/z5sHJ8ZPbicwNdfcpMPdJ22fe5LixcmjM4e7T0bdNufvh/N3g/3P/o+9/80/A+r18WP6/mf85O/xszATB9BIBcJbp9t03ZAiI/4A4M9t3H7rD631C+HVMxOMn9z73QdJ5wTyk7M9npxAWkbnBNdtN6GIZv97b/9bE3j3BMbv89YZUKsIslqwIh33vTp+TN//jJ/8PX760j2LcR9Anf8Bzvu99h+A37t+GfRaBcaPd8eP1yeQ0Xzsf/Z/svvfudyawH9ytsdT2xDtDKjb6OXxY/L+Z/zk7/HTl40DqOl/APB7w2/CJIDxw/jJ1+1j/zOBSfWNHlrOd3v+TO1AnEAyfvLz+DIgD9SEEEIIMWMCY/oVYE5wMX4IIYQQQkgKH1BICOMn8/l/RQSjsog9DYsAAAAASUVORK5CYII=)}
+#petals{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+#petals i{position:absolute;top:-20px;width:11px;height:8px;background:radial-gradient(circle at 30% 30%,#fff 0,#ffc6d9 45%,#ff9dbd 100%);border-radius:80% 0 80% 0;opacity:.85;animation:fall linear infinite}
+@keyframes fall{0%{transform:translate(0,-20px) rotate(0)}100%{transform:translate(var(--sx),108vh) rotate(560deg)}}
+#cat{position:fixed;right:calc(max(30px,env(safe-area-inset-right,0px)) + 62px);bottom:calc(132px + env(safe-area-inset-bottom,0px));width:40px;height:30px;z-index:7;cursor:pointer}
+#cat svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 0 #0002)}
+#cat.jump svg{animation:jump .5s var(--spring)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
 </head>
 <body>
 <div id="stars" hidden></div>
+<div id="petals" hidden></div>
 <div class="wrap">
   <section id="v-mes"></section>
   <section id="v-cartao" hidden></section>
@@ -232,6 +254,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--y)}
 </nav>
 <button class="gear" id="gear" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 <div id="nyx" hidden aria-label="Nyx"><div class="bub" id="nyxb" hidden></div><div id="nyxs"></div><div id="nyxfx"></div></div>
+<div id="cat" hidden aria-label="Gatinho"></div>
 <div id="sheet" class="sheet" hidden></div>
 <div id="toast" class="toast"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Salvo</span><button id="undo" hidden>Desfazer</button></div>
 
@@ -294,6 +317,7 @@ let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S)S=seed();
 if(!S.fixas)Object.assign(S,seedMes());
 if(S.cfg.anime===undefined)S.cfg.anime=true;
+if(S.cfg.tema===undefined)S.cfg.tema=S.cfg.anime?'nyx':'padrao';S.cfg.anime=S.cfg.tema!=='padrao';
 const norm=()=>{if(!S.entradas)S.entradas=[];if(!S.trab){S.trab={};for(const k in (S.ponto||{}))S.trab[k]=S.ponto[k].ex?'ex':1}};norm();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let tt,undoFn=null;const toast=(t='Salvo',u)=>{const e=$('toast');e.querySelector('span').textContent=t;undoFn=u||null;$('undo').hidden=!u;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),u?4500:1600)};
@@ -471,7 +495,7 @@ function rAjustes(mode){
   <div class="g2 st"><div><label for="a-f">Dia que fecha</label><input id="a-f" type="number" min="1" max="31" value="${c.fech}"></div>
   <div><label for="a-v">Dia que vence</label><input id="a-v" type="number" min="1" max="31" value="${c.venc}"></div></div>
   <div class="st"><label for="a-l">Limite (R$)</label><input id="a-l" inputmode="decimal" value="${c.limite}"></div>
-  <h2 class="st">Aparência</h2><label class="st" style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;background:var(--panel);border-radius:14px;padding:12px 14px;margin:0"><input type="checkbox" id="a-anime" style="width:22px;min-height:22px;accent-color:var(--y)"${c.anime?' checked':''}>Modo Nyx</label>
+  <h2 class="st">Aparência</h2><label class="st" style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;background:var(--panel);border-radius:14px;padding:12px 14px;margin:0"><span style="flex:1">Tema</span><select id="a-tema" style="width:auto;min-height:40px"><option value="nyx"${c.tema==='nyx'?' selected':''}>Modo Nyx</option><option value="sakura"${c.tema==='sakura'?' selected':''}>Modo Sakura</option><option value="padrao"${c.tema==='padrao'?' selected':''}>Padrão</option></select></label>
   <p class="note st">Tudo aqui é salvo sozinho.</p></form>
   ${S.exemplo?`<h2 class="st">Exemplos</h2><button id="limpa" class="st" style="width:100%">Apagar exemplos e começar</button>`:''}
   <h2 class="st">Backup</h2><p class="note st">Copie e guarde nas Notas. Para restaurar, cole abaixo.</p>
@@ -479,7 +503,7 @@ function rAjustes(mode){
   <textarea id="bk" class="st" rows="3" style="margin-top:10px" placeholder="Cole o backup aqui"></textarea>`,mode);
   $('fecharAj').onclick=()=>irPara(prevAba);
   const toMin=s=>{if(!s)return 0;const ng=s.trim().startsWith('-'),[h,m]=s.replace('-','').split(':').map(Number);return (ng?-1:1)*((h||0)*60+(m||0))};
-  const aplica=()=>{const f=$('fa');Object.assign(c,{fech:+f['a-f'].value||1,venc:+f['a-v'].value||1,limite:num(f['a-l'].value),anime:f['a-anime'].checked});save();render();applyTheme();toast('Salvo')};$('fa').onsubmit=e=>{e.preventDefault();aplica()};$('fa').onchange=aplica;
+  const aplica=()=>{const f=$('fa');Object.assign(c,{fech:+f['a-f'].value||1,venc:+f['a-v'].value||1,limite:num(f['a-l'].value),tema:f['a-tema'].value,anime:f['a-tema'].value!=='padrao'});save();render();applyTheme();toast('Salvo')};$('fa').onsubmit=e=>{e.preventDefault();aplica()};$('fa').onchange=aplica;
   if(S.exemplo)$('limpa').onclick=()=>{S.compras=S.compras.filter(x=>!x.ex);S.fixas=S.fixas.filter(x=>!x.ex);S.gastos=S.gastos.filter(x=>!x.ex);for(const k in S.trab)if(S.trab[k]==='ex')delete S.trab[k];S.exemplo=0;save();render();rAjustes();toast('Exemplos apagados')};
   $('cp').onclick=async()=>{const t=JSON.stringify(S);$('bk').value=t;try{await navigator.clipboard.writeText(t);toast('Backup copiado')}catch(e){$('bk').select();toast('Selecione e copie o texto')}};
   $('rs').onclick=()=>{try{const o=JSON.parse($('bk').value);if(!o.cfg||!o.compras||!o.ponto)throw 0;S=o;if(!S.fixas)Object.assign(S,seedMes(),{fixas:[],gastos:[]});norm();save();render();rAjustes();toast('Backup restaurado')}catch(e){toast('Backup inválido')}};
@@ -517,7 +541,7 @@ let prevAba='mes';
 function irPara(t){if(aba===t)return;const dir=ABAS.indexOf(t)>ABAS.indexOf(aba)?'r':'l';if(t==='ajustes')prevAba=aba;aba=t;
   document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-current',x.dataset.t===t));moveInd();
   ABAS.forEach(v=>$('v-'+v).hidden=v!==aba);
-  ({mes:rMes,cartao:rCartao,ponto:rPonto,ajustes:rAjustes})[aba](t==='ajustes'?'u':dir);setFab();$('nyx').hidden=!S.cfg.anime||aba==='ajustes';window.scrollTo(0,0)}
+  ({mes:rMes,cartao:rCartao,ponto:rPonto,ajustes:rAjustes})[aba](t==='ajustes'?'u':dir);setFab();$('nyx').hidden=!S.cfg.anime||aba==='ajustes';$('cat').hidden=S.cfg.tema!=='sakura'||aba==='ajustes';$('gear').hidden=aba==='ajustes';window.scrollTo(0,0)}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>irPara(b.dataset.t));
 /* efeito elástico (estilingue) para cima e para baixo + engrenagem no canto direito */
 {const g=$('gear'),w=document.querySelector('.wrap');let y0=null,dy=0,mode=0,held=false,gt;
@@ -549,7 +573,7 @@ function reacao(f,ms,anim){clearTimeout(nyxT);pararJogo(true);nyxT=1;const n=$('
   nyxT=setTimeout(()=>{nyxT=null;n.classList.remove('jump','shake');nyxMood()},ms)}
 function nyxReact(e){if(!S.cfg.anime||!e)return;reacao(e==='happy'?'happy':'worried',2600,e==='happy'?'jump':'shake');
   if(e==='happy')for(let i=0;i<7;i++){const s=document.createElement('i'),a=Math.PI*2*i/7;s.style.setProperty('--dx',Math.cos(a)*34+'px');s.style.setProperty('--dy',Math.sin(a)*34-12+'px');$('nyxfx').appendChild(s);setTimeout(()=>s.remove(),800)}}
-$('nyx').onclick=()=>{const l=NFR[nyxCur]||NFR.n,b=$('nyxb');b.textContent=l[Math.floor(Math.random()*l.length)];b.hidden=false;b.style.animation='none';void b.offsetWidth;b.style.animation='';
+$('nyx').onclick=()=>{const FF=S.cfg.tema==='sakura'?NFRS:NFR,l=FF[nyxCur]||FF.n,b=$('nyxb');b.textContent=l[Math.floor(Math.random()*l.length)];b.hidden=false;b.style.animation='none';void b.offsetWidth;b.style.animation='';
   clearTimeout(b._t);b._t=setTimeout(()=>b.hidden=true,2800);if(nyxCur!=='sleep')reacao(nyxCur==='worried'?'worried':'laugh',1400,'jump')};
 /* sentadinha balançando as pernas */
 setInterval(()=>{if(!S.cfg.anime||!sentada()||nyxCur==='sleep'||piscando)return;pernas^=1;drawNyx(poseSentada())},360);
@@ -561,7 +585,18 @@ function nyxIdle(){clearTimeout(idleT);pararJogo();idleT=setTimeout(jogar,15000)
 ['touchstart','mousedown','keydown'].forEach(t=>addEventListener(t,nyxIdle,{passive:true}));
 nyxIdle();
 {const st=$('stars');let h='';for(let i=0;i<46;i++){const z=Math.random()<.2?3:2;h+=`<i style="left:${(Math.random()*100).toFixed(1)}%;top:${(Math.random()*70).toFixed(1)}%;width:${z}px;height:${z}px;animation-delay:${(Math.random()*2.6).toFixed(2)}s"></i>`}st.innerHTML=h}
-function applyTheme(){const on=!!S.cfg.anime;document.documentElement.classList.toggle('anime',on);$('stars').hidden=!on;$('nyx').hidden=!on||aba==='ajustes';if(on)nyxMood()}
+
+/* ---------- Modo Sakura: gatinho e pétalas ---------- */
+const NFRS={n:['Oi! Bora cuidar das contas?','Você tá indo bem!','O gatinho aprova!','Hoje tá um dia lindo!'],happy:['Eba!','Arrasou!','Que orgulho de você!'],worried:['Hmm, bora segurar os gastos?','A sobra tá apertadinha...'],sleep:['Zzz... boa noite!','Hora de descansar!']};
+const CATR=[['...a......a.....','..apa....apa....','..awwaaaaawwa...','.awwwwwwwwwwa...','.awwkwwwwkwwa...','.awwwwppwwwwa...','.awwwwwwwwwwa...','..awwwwwwwwa..aa','..awwwwwwwwa.aw.','..awwwwwwwwa.aw.','..awwawwawwaaw..','..aaaaaaaaaa....'],
+ ['...a......a.....','..apa....apa....','..awwaaaaawwa...','.awwwwwwwwwwa...','.awwkwwwwkwwa...','.awwwwppwwwwa...','.awwwwwwwwwwa..a','..awwwwwwwwa.aw.','..awwwwwwwwa.aw.','..awwwwwwwwa.aw.','..awwawwawwaa...','..aaaaaaaaaa....']];
+const CATP={a:'#7a5563',w:'#fffafc',p:'#ff9cbc',k:'#3a2630'};
+const catSvg=r=>'<svg viewBox="0 0 16 12" shape-rendering="crispEdges">'+r.map((l,y)=>[...l].map((c,x)=>CATP[c]?`<rect x="${x}" y="${y}" width="1.04" height="1.04" fill="${CATP[c]}"/>`:'').join('')).join('')+'</svg>';
+{let t=0;setInterval(()=>{if(S.cfg.tema==='sakura'){t^=1;$('cat').innerHTML=catSvg(CATR[t])}},700);$('cat').innerHTML=catSvg(CATR[0]);
+ $('cat').onclick=()=>{const c=$('cat');c.classList.remove('jump');void c.offsetWidth;c.classList.add('jump');const b=$('nyxb');b.textContent='Miau!';b.hidden=false;clearTimeout(b._t);b._t=setTimeout(()=>b.hidden=true,1600)}}
+{const pe=$('petals');let h='';for(let i=0;i<16;i++)h+=`<i style="left:${(Math.random()*100).toFixed(1)}%;--sx:${(Math.random()*120-60).toFixed(0)}px;animation-duration:${(9+Math.random()*8).toFixed(1)}s;animation-delay:-${(Math.random()*16).toFixed(1)}s;transform:scale(${(.7+Math.random()*.6).toFixed(2)})"></i>`;pe.innerHTML=h}
+function applyTheme(){const t=S.cfg.tema,on=t!=='padrao';S.cfg.anime=on;const r=document.documentElement;r.classList.toggle('anime',t==='nyx');r.classList.toggle('sakura',t==='sakura');
+  $('stars').hidden=t!=='nyx';$('petals').hidden=t!=='sakura';$('nyx').classList.toggle('sk',t==='sakura');$('nyx').hidden=!on||aba==='ajustes';$('cat').hidden=t!=='sakura'||aba==='ajustes';if(on)nyxMood()}
 addEventListener('resize',moveInd);
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
