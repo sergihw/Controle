@@ -496,15 +496,16 @@ function rAjustes(mode){
   <div class="g2 st"><div><label for="a-f">Dia que fecha</label><input id="a-f" type="number" min="1" max="31" value="${c.fech}"></div>
   <div><label for="a-v">Dia que vence</label><input id="a-v" type="number" min="1" max="31" value="${c.venc}"></div></div>
   <div class="st"><label for="a-l">Limite (R$)</label><input id="a-l" inputmode="decimal" value="${c.limite}"></div>
-  <h2 class="st">Aparência</h2><label class="st" style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;background:var(--panel);border-radius:14px;padding:12px 14px;margin:0"><span style="flex:1">Tema</span><select id="a-tema" style="width:auto;min-height:40px"><option value="nyx"${c.tema==='nyx'?' selected':''}>Modo Nyx</option><option value="sakura"${c.tema==='sakura'?' selected':''}>Modo Bibi</option><option value="padrao"${c.tema==='padrao'?' selected':''}>Padrão</option></select></label>
+  <h2 class="st">Aparência</h2>${[["a-nyx","Modo Nyx","nyx"],["a-bibi","Modo Bibi","sakura"]].map(([id,t,v])=>`<label class="st" style="display:flex;align-items:center;gap:12px;color:var(--ink);font-size:16px;background:var(--panel);border-radius:14px;padding:12px 14px;margin:0 0 8px"><input type="checkbox" id="${id}" style="width:22px;min-height:22px;accent-color:var(--y)"${c.tema===v?" checked":""}>${t}</label>`).join("")}<p class="note st" style="margin-top:0">Sem nenhum marcado, fica o tema padrão.</p>
   <p class="note st">Tudo aqui é salvo sozinho.</p></form>
   ${S.exemplo?`<h2 class="st">Exemplos</h2><button id="limpa" class="st" style="width:100%">Apagar exemplos e começar</button>`:''}
   <h2 class="st">Backup</h2><p class="note st">Copie e guarde nas Notas. Para restaurar, cole abaixo.</p>
   <div class="g2 st"><button id="cp">Copiar backup</button><button id="rs">Restaurar</button></div>
   <textarea id="bk" class="st" rows="3" style="margin-top:10px" placeholder="Cole o backup aqui"></textarea>`,mode);
   $('fecharAj').onclick=()=>irPara(prevAba);
+  $('a-nyx').onclick=()=>{if($('a-nyx').checked)$('a-bibi').checked=false};$('a-bibi').onclick=()=>{if($('a-bibi').checked)$('a-nyx').checked=false};
   const toMin=s=>{if(!s)return 0;const ng=s.trim().startsWith('-'),[h,m]=s.replace('-','').split(':').map(Number);return (ng?-1:1)*((h||0)*60+(m||0))};
-  const aplica=()=>{const f=$('fa');Object.assign(c,{fech:+f['a-f'].value||1,venc:+f['a-v'].value||1,limite:num(f['a-l'].value),tema:f['a-tema'].value,anime:f['a-tema'].value!=='padrao'});save();render();applyTheme();toast('Salvo')};$('fa').onsubmit=e=>{e.preventDefault();aplica()};$('fa').onchange=aplica;
+  const aplica=()=>{const f=$('fa');Object.assign(c,{fech:+f['a-f'].value||1,venc:+f['a-v'].value||1,limite:num(f['a-l'].value),tema:f['a-nyx'].checked?'nyx':f['a-bibi'].checked?'sakura':'padrao',anime:f['a-nyx'].checked||f['a-bibi'].checked});save();render();applyTheme();toast('Salvo')};$('fa').onsubmit=e=>{e.preventDefault();aplica()};$('fa').onchange=aplica;
   if(S.exemplo)$('limpa').onclick=()=>{S.compras=S.compras.filter(x=>!x.ex);S.fixas=S.fixas.filter(x=>!x.ex);S.gastos=S.gastos.filter(x=>!x.ex);for(const k in S.trab)if(S.trab[k]==='ex')delete S.trab[k];S.exemplo=0;save();render();rAjustes();toast('Exemplos apagados')};
   $('cp').onclick=async()=>{const t=JSON.stringify(S);$('bk').value=t;try{await navigator.clipboard.writeText(t);toast('Backup copiado')}catch(e){$('bk').select();toast('Selecione e copie o texto')}};
   $('rs').onclick=()=>{try{const o=JSON.parse($('bk').value);if(!o.cfg||!o.compras||!o.ponto)throw 0;S=o;if(!S.fixas)Object.assign(S,seedMes(),{fixas:[],gastos:[]});norm();save();render();rAjustes();toast('Backup restaurado')}catch(e){toast('Backup inválido')}};
