@@ -254,7 +254,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--y)}
 </nav>
 <button class="gear" id="gear" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 <div id="nyx" hidden aria-label="Nyx"><div class="bub" id="nyxb" hidden></div><div id="nyxs"></div><div id="nyxfx"></div></div>
-<div id="cat" hidden aria-label="Gatinho"></div>
+<div id="cat" hidden aria-label="Gatinho branco e laranja"></div>
 <div id="sheet" class="sheet" hidden></div>
 <div id="toast" class="toast"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Salvo</span><button id="undo" hidden>Desfazer</button></div>
 
@@ -588,9 +588,9 @@ nyxIdle();
 
 /* ---------- Modo Sakura: gatinho e pétalas ---------- */
 const NFRS={n:['Oi! Bora cuidar das contas?','Você tá indo bem!','O gatinho aprova!','Hoje tá um dia lindo!'],happy:['Eba!','Arrasou!','Que orgulho de você!'],worried:['Hmm, bora segurar os gastos?','A sobra tá apertadinha...'],sleep:['Zzz... boa noite!','Hora de descansar!']};
-const CATR=[['...a......a.....','..apa....apa....','..awwaaaaawwa...','.awwwwwwwwwwa...','.awwkwwwwkwwa...','.awwwwppwwwwa...','.awwwwwwwwwwa...','..awwwwwwwwa..aa','..awwwwwwwwa.aw.','..awwwwwwwwa.aw.','..awwawwawwaaw..','..aaaaaaaaaa....'],
- ['...a......a.....','..apa....apa....','..awwaaaaawwa...','.awwwwwwwwwwa...','.awwkwwwwkwwa...','.awwwwppwwwwa...','.awwwwwwwwwwa..a','..awwwwwwwwa.aw.','..awwwwwwwwa.aw.','..awwwwwwwwa.aw.','..awwawwawwaa...','..aaaaaaaaaa....']];
-const CATP={a:'#7a5563',w:'#fffafc',p:'#ff9cbc',k:'#3a2630'};
+const CATR=[['...a......a.....','..apa....aoa....','..awwaaaaaooa...','.awwwwwwwoooa...','.awwkwwwwkwoa...','.awwwwppwwwwa...','.aoowwwwwwwwa...','..aooowwwwwa..aa','..aoowwwwwwa.ao.','..awwwwwoowa.ao.','..awwawwawwaao..','..aaaaaaaaaa....'],
+ ['...a......a.....','..apa....aoa....','..awwaaaaaooa...','.awwwwwwwoooa...','.awwkwwwwkwoa...','.awwwwppwwwwa...','.aoowwwwwwwwa..a','..aooowwwwwa.ao.','..aoowwwwwwa.ao.','..awwwwwoowa.ao.','..awwawwawwaa...','..aaaaaaaaaa....']];
+const CATP={a:'#7a5563',w:'#fffafc',p:'#ff9cbc',k:'#3a2630',o:'#f39a45'};
 const catSvg=r=>'<svg viewBox="0 0 16 12" shape-rendering="crispEdges">'+r.map((l,y)=>[...l].map((c,x)=>CATP[c]?`<rect x="${x}" y="${y}" width="1.04" height="1.04" fill="${CATP[c]}"/>`:'').join('')).join('')+'</svg>';
 {let t=0;setInterval(()=>{if(S.cfg.tema==='sakura'){t^=1;$('cat').innerHTML=catSvg(CATR[t])}},700);$('cat').innerHTML=catSvg(CATR[0]);
  $('cat').onclick=()=>{const c=$('cat');c.classList.remove('jump');void c.offsetWidth;c.classList.add('jump');const b=$('nyxb');b.textContent='Miau!';b.hidden=false;clearTimeout(b._t);b._t=setTimeout(()=>b.hidden=true,1600)}}
