@@ -1131,6 +1131,12 @@ setInterval(()=>{if(RM)return;document.querySelectorAll("h1.glitch").forEach(h=>
  $("inChute").addEventListener("focus",()=>{if(!TOUCH)return;fill();upd();document.body.classList.add("kbd");setTimeout(upd,250);setTimeout(upd,600)});
  $("inChute").addEventListener("blur",()=>{document.body.classList.remove("kbd");setTimeout(()=>scrollTo(0,0),50)});
  window.KBFILL=fill}
+/* auto-atualização: se o arquivo no servidor for mais novo, recarrega sozinho (fora de partida) */
+async function checkUpdate(){try{if(S.game&&S.game.status==="playing")return;
+  const r=await fetch(location.pathname,{method:"HEAD",cache:"no-store"});const lm=Date.parse(r.headers.get("last-modified")||"");const cur=Date.parse(document.lastModified);
+  if(lm&&cur&&lm-cur>5000&&sessionStorage.getItem("bq.upd")!==String(lm)){sessionStorage.setItem("bq.upd",String(lm));
+    const q=new URLSearchParams(location.search);q.set("v",lm);location.replace(location.pathname+"?"+q.toString())}}catch(e){}}
+setTimeout(checkUpdate,1200);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
 function getNome(){const n=$("inNome").value.trim().slice(0,18);if(!n){$("errEntrada").textContent="Digite um apelido primeiro.";$("inNome").focus();return null}lsSet("20dicas.nome",n);$("errEntrada").textContent="";return n}
 const myAv=()=>{const v=parseInt(lsGet("20dicas.av"),10);return v>=0&&v<6?v:Math.floor(Math.random()*6)};
 
