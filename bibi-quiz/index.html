@@ -531,6 +531,33 @@ header .row{gap:8px}
 #gOpts button{flex:1;max-width:220px;min-height:46px;font-size:14px}
 body:not([data-scr=jogo]) #gOpts{display:none}
 html,body{overscroll-behavior-y:none}
+
+/* ===== v10: troca de vez ===== */
+#turnFx{position:fixed;inset:0;z-index:33;pointer-events:none;display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(circle at 50% 46%,color-mix(in srgb,var(--avc) 32%,rgba(5,2,20,.7)),rgba(5,2,20,.82) 50%,rgba(5,2,20,.7) 100%);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#turnFx.go{animation:tfbg 1.5s ease both}
+@keyframes tfbg{0%{opacity:0}8%{opacity:1}12%{opacity:.6}16%{opacity:1}80%{opacity:1}100%{opacity:0}}
+.tfbox{text-align:center;position:relative}
+#tfAv .av{width:150px;height:150px;filter:drop-shadow(0 0 10px var(--avc)) drop-shadow(0 0 34px var(--avc))}
+#turnFx.go #tfAv{animation:tfav 1.5s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes tfav{0%{transform:scale(.1) rotate(-200deg);opacity:0}22%{transform:scale(1.15) rotate(8deg);opacity:1}30%{transform:scale(1) rotate(0)}34%{transform:translateX(-6px) skewX(10deg)}36%{transform:none}80%{transform:scale(1);opacity:1}100%{transform:scale(.4) translateY(-260px);opacity:0}}
+#tfLbl{font-family:var(--mono);font-size:15px;letter-spacing:6px;color:#fff;opacity:.85;margin-top:8px}
+#tfName{font-family:var(--mono);font-weight:700;font-style:italic;font-size:44px;line-height:1;color:#fff;letter-spacing:2px;
+ text-shadow:3px 0 var(--mg),-3px 0 var(--cy),0 0 18px var(--avc),0 0 40px var(--avc);max-width:90vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#turnFx.go #tfLbl{animation:tfin .5s ease .2s both,tfout .3s ease 1.15s forwards}
+#turnFx.go #tfName{animation:tfname .55s cubic-bezier(.2,1.4,.4,1) .25s both,tfgl .3s steps(2) .8s,tfout .3s ease 1.15s forwards}
+@keyframes tfin{from{opacity:0;transform:translateY(10px)}}
+@keyframes tfname{from{opacity:0;transform:translateX(-60px) skewX(-20deg)}}
+@keyframes tfgl{50%{transform:translateX(5px) skewX(12deg);clip-path:inset(30% 0 20% 0)}}
+@keyframes tfout{to{opacity:0;transform:scale(.8)}}
+.tfring{position:absolute;width:230px;height:230px;left:50%;top:50%;margin:-150px 0 0 -115px;border-radius:50%;
+ background:conic-gradient(from var(--ang),transparent 0 55%,var(--avc) 75%,#fff 78%,transparent 82%);
+ -webkit-mask:radial-gradient(circle,transparent 62%,#000 63%,#000 66%,transparent 67%);mask:radial-gradient(circle,transparent 62%,#000 63%,#000 66%,transparent 67%);opacity:0}
+#turnFx.go .tfring{animation:spinb .7s linear infinite,tfring 1.5s ease both}
+@keyframes tfring{0%{opacity:0;transform:scale(.3)}25%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1.6)}}
+.strip li.zap{animation:zap .9s ease}
+@keyframes zap{0%,40%{box-shadow:0 0 0 2px #fff,0 0 30px var(--mg)}20%,60%{box-shadow:none}100%{box-shadow:0 0 8px #ff2bb8,0 0 16px rgba(255,43,184,.45)}}
+@media(max-width:700px){#tfAv .av{width:130px;height:130px}#tfName{font-size:36px}.tfring{width:200px;height:200px;margin:-135px 0 0 -100px}}
 </style>
 </head>
 <body data-scr="entrada">
@@ -693,6 +720,7 @@ html,body{overscroll-behavior-y:none}
 <div id="fx" hidden><div class="fxbox"><div id="fxAv"></div><div id="fxTitle"></div><div id="fxSub"></div></div></div>
 <canvas id="confetti"></canvas>
 <canvas id="petals" aria-hidden="true"></canvas>
+<div id="turnFx" hidden><div class="tfring"></div><div class="tfbox"><div id="tfAv"></div><div id="tfLbl">VEZ DE</div><div id="tfName"></div></div></div>
 <div id="nameModal" class="modal" hidden><div class="panel mbox col"><h3 style="margin:0">Trocar nome</h3>
 <input id="inRename" maxlength="18" placeholder="Novo nome" autocomplete="off"><div class="row"><button class="sec" id="btRenCancel" style="flex:1">Cancelar</button><button id="btRenOk" style="flex:1">Salvar</button></div></div></div>
 
@@ -955,6 +983,13 @@ function confetti(n){
     if(CONF.parts.length)CONF.raf=requestAnimationFrame(step);else{CONF.raf=0;ctx.clearRect(0,0,W,H)}};
   CONF.raf=requestAnimationFrame(step)}
 function shake(){const m=$("mainPanel");m.classList.remove("shake");void m.offsetWidth;m.classList.add("shake")}
+/* animação de troca de vez */
+let TFT=null;function queueTurn(id,mine){clearTimeout(TFT);const go=()=>{if(!$("fx").hidden){TFT=setTimeout(go,250);return}showTurn(id,mine)};TFT=setTimeout(go,150)}
+function showTurn(id,mine){const f=$("turnFx"),info=AVINFO[((avOf(id)%6)+6)%6];f.style.setProperty("--avc",info.c);
+  const a=$("tfAv");a.textContent="";a.appendChild(bicho(avOf(id)));$("tfLbl").textContent=mine?"É A SUA":"VEZ DE";$("tfName").textContent=mine?"VEZ!":nameOf(id);
+  f.hidden=false;replay(f,"go");if(!mute){tone(392,.09,"square",.06);tone(784,.16,"triangle",.1,.08)}
+  clearTimeout(f._t);f._t=setTimeout(()=>{f.hidden=true;f.classList.remove("go")},RM?900:1500);
+  const act=document.querySelector("#gStrip li.act");if(act)replay(act,"zap")}
 function playEv(e){
   if(!e)return;
   const who=e.who!=null?nameOf(e.who):"";
@@ -1373,6 +1408,7 @@ function renderGame(g){
   const key=g.seq+"-"+g.cardPos+"-"+g.turn+"-"+g.revealed.length;
   if(mine&&!local&&g.phase==="pick"&&S.lastTurnKey!==key&&S.lastTurnKey!=null){toast("🎯 Sua vez!");buzz([60,40,60]);setTimeout(()=>SFX.turn(),g.ev&&g.ev.k==="hit"?900:250)}
   S.lastTurnKey=key;
+  const wk=g.seq+"-"+g.cardPos+"-"+g.turn;if(S.whoKey!==wk){S.whoKey=wk;if(!curOff)queueTurn(cur,mine&&!local)}
   const ck=g.seq+"-"+g.cardPos;if(S.cardKey!==ck){S.cardKey=ck;replay($("gCat"),"flipin");replay($("gGrid"),"deal")}
   const tk=ck+"-"+g.turn+"-"+g.phase;if(S.turnKey!==tk){S.turnKey=tk;replay(t,"slide")}
   const grid=$("gGrid");
