@@ -522,6 +522,12 @@ button.icon{border-radius:3px}
 .players .ren::after{content:" ✎";color:var(--cy);font-size:.85em;opacity:.8}
 #nameModal input{min-height:50px;font-size:18px}
 header .row{gap:8px}
+
+/* ===== v8: opções escondidas no fim da tela ===== */
+.drawer-hint{text-align:center;font-family:var(--mono);font-size:11px;letter-spacing:3px;color:rgba(214,204,255,.45);margin-top:6px}
+#gOpts{margin-top:55vh;opacity:0;transform:translateY(40px);transition:opacity .35s,transform .45s cubic-bezier(.2,1.3,.4,1)}
+#gOpts.open{opacity:1;transform:none}
+@media(max-width:700px){.side>#gOpts{padding:14px 8px calc(20px + env(safe-area-inset-bottom));background:linear-gradient(160deg,rgba(22,10,64,.95),rgba(10,4,32,.95));border:1px solid rgba(255,160,36,.35)}}
 </style>
 </head>
 <body data-scr="entrada">
@@ -649,7 +655,8 @@ header .row{gap:8px}
           <h3>Acontecendo</h3>
           <ul class="log" id="gLog"></ul>
         </div>
-        <div class="panel row" style="flex-wrap:wrap">
+        <div class="drawer-hint" aria-hidden="true">︿ arraste para opções</div>
+        <div class="panel row" id="gOpts" style="flex-wrap:wrap">
           <button class="sec" id="btPular">Pular vez</button>
           <button class="danger" id="btEncerrar">Encerrar partida</button>
           <button class="sec" id="btSair2">Sair</button>
@@ -1025,6 +1032,8 @@ setInterval(()=>{if(RM)return;document.querySelectorAll("h1.glitch").forEach(h=>
     for(const p of P){p.y+=p.v*dt;p.sw+=dt*1.1;p.r+=p.vr*dt;const px=p.x+Math.sin(p.sw)*p.sa;if(p.y>H+40)Object.assign(p,mk(false));
       const fl=Math.sin(t/180+p.fl*40)>.97?.25:1;x.globalAlpha=p.a*fl;x.save();x.translate(px,p.y);x.rotate(p.r);x.scale(1,.65+.35*Math.cos(p.sw*1.3));const sz=p.s*1.9;x.drawImage(SP[p.i],-sz/2,-sz/2,sz,sz);x.restore()}}
     requestAnimationFrame(fr)}requestAnimationFrame(fr)})();
+/* gaveta de opções: aparece ao chegar no fim da tela */
+{const o=$("gOpts");if("IntersectionObserver"in window){new IntersectionObserver(es=>es.forEach(e=>o.classList.toggle("open",e.isIntersecting)),{threshold:.6}).observe(o)}else o.classList.add("open")}
 function getNome(){const n=$("inNome").value.trim().slice(0,18);if(!n){$("errEntrada").textContent="Digite um apelido primeiro.";$("inNome").focus();return null}lsSet("20dicas.nome",n);$("errEntrada").textContent="";return n}
 const myAv=()=>{const v=parseInt(lsGet("20dicas.av"),10);return v>=0&&v<6?v:Math.floor(Math.random()*6)};
 
