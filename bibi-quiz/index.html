@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#0a0524">
+<script>try{if(localStorage.getItem("bq.tema")==="rosa")document.documentElement.classList.add("pink")}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -597,6 +598,88 @@ html,body{overscroll-behavior-y:none}
  body.kbd #app{visibility:hidden}
  body.kbd .guess{visibility:visible}
 }
+
+/* ===== v13: interruptor de tema ===== */
+.themeSw{align-self:center;margin-top:18px;display:flex;align-items:center;gap:12px;background:none;border:0;box-shadow:none;clip-path:none!important;padding:8px 6px;min-height:0;font-family:var(--mono);font-size:13px;letter-spacing:3px;color:#d6ccff;text-shadow:none}
+.themeSw::after{display:none}
+.themeSw .tk2{position:relative;width:54px;height:26px;border:1.5px solid rgba(255,43,184,.7);background:rgba(10,4,32,.8);clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);transition:background .3s}
+.themeSw .tk2 i{position:absolute;top:3px;left:3px;width:20px;height:18px;background:#ff2bb8;box-shadow:0 0 10px #ff2bb8;transition:transform .35s cubic-bezier(.2,1.5,.4,1),background .3s}
+.themeSw[aria-checked=true] .tk2{background:#ffc2e0}
+.themeSw[aria-checked=true] .tk2 i{transform:translateX(26px);background:#fff;box-shadow:0 0 10px #ff2bb8,0 0 0 2px #ff2bb8 inset}
+.themeSw .tst{min-width:32px;text-align:left;color:#ff7cc8}
+#homeForm:not([hidden])~.themeSw,#homeMenu[hidden]~.themeSw{display:none}
+
+/* ===== TEMA ROSA BEBÊ + branco (neon cyberpunk) ===== */
+html.pink{--txt:#3b0f4f;--mut:#8b4a7e;--bg:#ffeef7;--ink:#3b0f4f;--mg:#ff1fa8;--cy:#00bfa6;--orange:#ff8a00;--pink:#ff1fa8;--teal:#00bfa6;
+ --glowP:0 0 2px #fff,0 0 8px #ff4fc0,0 0 16px rgba(255,31,168,.55);--glowT:0 0 2px #fff,0 0 8px #3fffe0,0 0 16px rgba(0,191,166,.5);--glowO:0 0 2px #fff,0 0 8px #ffb04d,0 0 16px rgba(255,138,0,.5)}
+html.pink body{color:var(--ink);background-image:radial-gradient(ellipse 120% 40% at 50% 62%,rgba(255,31,168,.22),transparent 60%),radial-gradient(ellipse at 85% 8%,rgba(0,191,166,.16),transparent 45%),linear-gradient(#ffffff,#ffe3f1 55%,#ffd2e9)!important}
+html.pink body::before{background-image:linear-gradient(rgba(255,31,168,.55) 1.5px,transparent 1.5px),linear-gradient(90deg,rgba(0,191,166,.5) 1.5px,transparent 1.5px)}
+html.pink body::after{background:repeating-linear-gradient(0deg,rgba(255,31,168,.05) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 60%,rgba(255,150,205,.35))}
+html.pink .sq{opacity:.35!important}
+html.pink .dots{background-image:radial-gradient(rgba(255,31,168,.45) 1.6px,transparent 2px)}
+html.pink .spark{color:#ff1fa8;text-shadow:0 0 8px #ff1fa8}
+/* título */
+html.pink h1.glitch{color:#ff1fa8;text-shadow:2px 0 #00e5c8,-2px 0 #fff,0 0 14px rgba(255,31,168,.55)}
+html.pink h1.glitch b,html.pink h1.glitch span{color:#00b39b;text-shadow:2px 0 #ff1fa8,-2px 0 #fff,0 0 14px rgba(0,191,166,.5)}
+/* painéis */
+html.pink .panel,html.pink .mbox{background:linear-gradient(160deg,rgba(255,255,255,.93),rgba(255,236,246,.93));border-color:rgba(255,31,168,.35);box-shadow:0 14px 34px rgba(255,31,168,.18),0 0 0 1px rgba(255,255,255,.6) inset}
+html.pink h3,html.pink label,html.pink .rules,html.pink .muted,html.pink #gCarta,html.pink .log{color:var(--ink);text-shadow:none}
+html.pink .rules b{color:#ff1fa8;text-shadow:none}
+html.pink .muted,html.pink label,html.pink #gCarta{color:var(--mut)}
+html.pink input{background:#fff;color:var(--ink);border-color:rgba(255,31,168,.5)}
+html.pink input::placeholder{color:#c48ab3}
+/* botões */
+html.pink button.big{color:var(--ink);text-shadow:none;background:linear-gradient(90deg,var(--c) 0 5px,transparent 5px),linear-gradient(115deg,transparent 40%,color-mix(in srgb,var(--c) 30%,transparent) 50%,transparent 60%) -200% 0/250% 100% no-repeat,linear-gradient(135deg,#ffffff,#fff0f8)}
+html.pink button.big .lbl{color:var(--ink)}
+html.pink .bw{filter:drop-shadow(0 0 5px var(--c)) drop-shadow(0 4px 10px color-mix(in srgb,var(--c) 35%,transparent))}
+html.pink .bw:nth-child(1){--c:#ff1fa8}html.pink .bw:nth-child(2){--c:#00bfa6}html.pink .bw:nth-child(3){--c:#ff8a00}
+html.pink button.sec{background:#fff;color:#00897a;text-shadow:none;border-color:#00bfa6}
+html.pink button.danger{background:#fff;color:#c86400;text-shadow:none}
+html.pink button.link{color:var(--mut)}
+html.pink button.help{background:#fff;color:#ff1fa8;box-shadow:inset 0 0 0 1.5px #ff1fa8}
+html.pink .themeSw{color:var(--ink)}html.pink .themeSw .tst{color:#ff1fa8}
+html.pink button::after{background:repeating-linear-gradient(0deg,rgba(255,255,255,.12) 0 1px,transparent 1px 3px),radial-gradient(120% 80% at 50% 0%,rgba(255,255,255,.35),transparent 60%)}
+html.pink .pk{background:#fff;border-color:rgba(255,31,168,.3);color:var(--ink)}
+html.pink .pk small{color:var(--mut)}
+html.pink .pk.sel{background:linear-gradient(160deg,#eafffb,#fff) padding-box,conic-gradient(from var(--ang),rgba(0,191,166,.3) 0 60%,#00bfa6 76%,#fff 80%,#00bfa6 84%,rgba(0,191,166,.3) 96%) border-box}
+html.pink .pk.sel b{color:#00897a;text-shadow:none}
+html.pink .avopt{background:#fff;color:var(--ink);border-color:rgba(255,31,168,.25)}
+/* jogo */
+html.pink .num{background:#fff;font-weight:700}
+html.pink .num:nth-child(3n+1){color:#e0108f;text-shadow:0 0 6px rgba(255,31,168,.45)}
+html.pink .num:nth-child(3n+2){color:#00927f;text-shadow:0 0 6px rgba(0,191,166,.45)}
+html.pink .num:nth-child(3n){color:#d86f00;text-shadow:0 0 6px rgba(255,138,0,.45)}
+html.pink .num.used{background:rgba(255,255,255,.45);color:rgba(59,15,79,.25)!important;text-shadow:none!important;border-color:rgba(59,15,79,.15)!important}
+html.pink .num.sp{background:#fff}
+html.pink .catpill{background:#fff;color:#ff1fa8;text-shadow:none}
+html.pink .hot,html.pink .tag{background:#fff;color:#00897a;text-shadow:none}
+html.pink .tag{color:#ff1fa8}
+html.pink .turn{background:rgba(255,255,255,.85);color:var(--ink);border-color:rgba(255,31,168,.2)}
+html.pink .turn.mine{background:rgba(0,191,166,.12)}
+html.pink .clues li,html.pink .players li,html.pink .score li,html.pink .strip li,html.pink .last{background:rgba(255,255,255,.85);color:var(--ink);border-color:rgba(255,31,168,.22)}
+html.pink .clues li .n{color:#00927f;text-shadow:none}
+html.pink .clues li.sp{color:#c2108a}
+html.pink .strip i{color:#00927f}
+html.pink .bar{background:rgba(255,31,168,.12)}
+html.pink .ticker{background:linear-gradient(90deg,rgba(255,31,168,.25),rgba(255,255,255,.94) 20%,rgba(255,255,255,.94) 80%,rgba(0,191,166,.25));color:var(--ink)}
+html.pink .toast{color:#fff}
+html.pink #netbar{background:#fff;color:var(--ink);text-shadow:none}
+/* barras e sobreposições */
+html.pink .guess,html.pink body.kbd .guess{background:linear-gradient(180deg,#ffffff,#ffe8f4)}
+html.pink #gOpts{background:linear-gradient(180deg,#ffffff,#ffe8f4)}
+html.pink #kbInfo .kbcat{color:#ff1fa8;text-shadow:none}
+html.pink .modal{background:rgba(255,214,235,.7)}
+html.pink #turnFx{background:radial-gradient(circle at 50% 46%,color-mix(in srgb,var(--avc) 30%,rgba(255,240,248,.8)),rgba(255,240,248,.88) 50%,rgba(255,225,240,.8) 100%)}
+html.pink #tfLbl{color:var(--ink)}
+html.pink #tfName{color:#ff1fa8;text-shadow:2px 0 #00e5c8,-2px 0 #fff,0 0 16px var(--avc)}
+html.pink #fx{background:radial-gradient(circle,rgba(255,240,248,.85),rgba(255,230,244,.5) 60%,transparent)}
+html.pink #fxTitle{color:#ff1fa8}
+html.pink #fxSub{color:var(--ink);text-shadow:0 1px 4px #fff}
+html.pink .winner{color:#ff1fa8}
+html.pink .code{color:#00927f;text-shadow:0 0 8px rgba(0,191,166,.5)}
+html.pink .brand>div:last-child,html.pink #hdrRoom{background:none}
+html.pink .players .ren::after{color:#00927f}
+html.pink ::-webkit-scrollbar-thumb{background:rgba(255,31,168,.4)}
 </style>
 </head>
 <body data-scr="entrada">
@@ -644,6 +727,7 @@ html,body{overscroll-behavior-y:none}
         <button id="btEntrar">Entrar</button>
       </div>
       <div class="err" id="errEntrada"></div>
+      <button class="themeSw" id="btTema" type="button" role="switch" aria-checked="false"><span class="tsl">TEMA ROSA</span><span class="tk2"><i></i></span><span class="tst">OFF</span></button>
     </div>
     <div class="ticker" aria-hidden="true"><div class="tk"><span>QUEM SOU EU?</span><span>62 CARTAS</span><span>CLÁSSICO</span><span>CULTURA POP</span><span>20 DICAS POR CARTA</span><span>⭐ +3</span><span>💥 −2</span><span>⛔ PERCA A VEZ</span><span>QUEM SOU EU?</span><span>62 CARTAS</span><span>CLÁSSICO</span><span>CULTURA POP</span><span>20 DICAS POR CARTA</span><span>⭐ +3</span><span>💥 −2</span><span>⛔ PERCA A VEZ</span></div></div>
     <button class="help" id="btHelp" title="Como jogar" aria-label="Como jogar">?</button>
@@ -1137,6 +1221,12 @@ async function checkUpdate(){try{if(S.game&&S.game.status==="playing")return;
   if(lm&&cur&&lm-cur>5000&&sessionStorage.getItem("bq.upd")!==String(lm)){sessionStorage.setItem("bq.upd",String(lm));
     const q=new URLSearchParams(location.search);q.set("v",lm);location.replace(location.pathname+"?"+q.toString())}}catch(e){}}
 setTimeout(checkUpdate,1200);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
+/* tema rosa bebê */
+function setTema(p){document.documentElement.classList.toggle("pink",p);try{localStorage.setItem("bq.tema",p?"rosa":"escuro")}catch(e){}
+  const b=$("btTema");b.setAttribute("aria-checked",p);b.querySelector(".tst").textContent=p?"ON":"OFF";
+  document.querySelector('meta[name="theme-color"]').content=p?"#ffd9ec":"#0a0524"}
+$("btTema").onclick=()=>{setTema(!document.documentElement.classList.contains("pink"));buzz(10);if(!mute)tone(1046,.08,"triangle",.1)};
+setTema(document.documentElement.classList.contains("pink"));
 function getNome(){const n=$("inNome").value.trim().slice(0,18);if(!n){$("errEntrada").textContent="Digite um apelido primeiro.";$("inNome").focus();return null}lsSet("20dicas.nome",n);$("errEntrada").textContent="";return n}
 const myAv=()=>{const v=parseInt(lsGet("20dicas.av"),10);return v>=0&&v<6?v:Math.floor(Math.random()*6)};
 
