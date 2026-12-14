@@ -85,6 +85,18 @@ button.combo{border-color:var(--teal);background:rgba(18,62,70,.92)}
 .gs span{display:inline-flex;align-items:center;gap:6px}
 .node{position:relative}.node .best{position:absolute;top:8px;right:12px;font:800 22px Cinzel,serif}
 @media(prefers-reduced-motion:reduce){.gl{animation:none}}
+/* HUD (skill game-ui-ux): estados que pedem atenção pulsam; vida baixa avermelha a moldura */
+.hero.low{background:linear-gradient(160deg,#ff8a8a,#b3182e 40%,#5c0a14 70%,#ff6a6a)!important;animation:lowp 1s ease-in-out infinite}
+@keyframes lowp{50%{filter:brightness(1.35)}}
+.syn.ready{animation:synp 1.1s ease-in-out infinite}@keyframes synp{50%{filter:brightness(1.45)}}
+.med.full{animation:ultp 1.2s ease-in-out infinite}@keyframes ultp{50%{filter:brightness(1.6) drop-shadow(0 0 6px #ffd36a)}}
+.foe.tg{animation:tgp 1.4s ease-in-out infinite}@keyframes tgp{50%{filter:brightness(1.22)}}
+#actions button:not([disabled]){transition:transform .12s ease-out,filter .12s}#actions button:not([disabled]):hover{transform:translateY(-3px);filter:brightness(1.15)}#actions button:not([disabled]):active{transform:scale(.94)}
+@media(hover:hover){#actions{counter-reset:sk}#actions button{position:relative;counter-increment:sk}#actions button::after{content:counter(sk);position:absolute;top:3px;left:6px;font:700 10px 'Alegreya Sans';color:#ffe2a6;opacity:.7}}
+#streak{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:44%;padding:8px 16px 9px;text-align:center;pointer-events:none;z-index:5}
+#streak b{display:block;font:900 30px/1 Cinzel,serif;color:#ffe2a6;text-shadow:0 2px 0 #000,0 0 14px rgba(242,181,68,.6)}#streak small{font-size:12.5px;color:#f4e6c8}
+@media(max-width:700px) and (orientation:portrait){#streak{top:auto;bottom:34%;right:10px;padding:5px 10px}#streak b{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.hero.low,.syn.ready,.med.full,.foe.tg{animation:none}}
 .res p{color:var(--quiet);margin:0 0 16px}
 .res .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .loot{list-style:none;margin:0 0 14px;padding:0;text-align:left;display:grid;gap:6px}
@@ -1411,16 +1423,17 @@ function drawActors(t){
    if(mv>.25&&o.hp>0&&nT-(o.ghT||0)>40&&!REDUCE&&FEEL.k>0){o.ghT=nT;o.gh.push({x:p.x,y:p.y,k,t:nT});if(o.gh.length>4)o.gh.shift()}
    o.gh.forEach(g=>{const a=1-(nT-g.t)/240;if(Math.hypot(g.x-p.x,g.y-p.y)<6*k)return;c.save();c.globalAlpha=.34*a;c.filter=GHOST[o.id]||GHOST.foe;c.translate(g.x,g.y);c.scale(g.k,g.k);SHADE=0;
     DRAW[o.shape]({ref:o,back:e.back,t,swing:o.swing||0,cast:0,draw:o.draw||0,tele:false,phase:o.phaseIdx||0,hurt:0,anim:o.anim,atk:o.atk||0,atkPow:o.atkPow||1,frame:fr});c.restore()})}
-  c.save();c.translate(p.x+(o.hurt>0?Math.sin(t*90)*o.hurt*14:0),p.y);c.scale(k,k);
+  const drop=animTick(o,p,k);
+  c.save();c.translate(p.x+(o.hurt>0?Math.sin(t*90)*o.hurt*14:0),p.y-drop);c.scale(k,k);
   if(o.hero&&o.hp>0){const hu=Math.min(1,(o.hurt||0)*3),pe=o.popT?Math.min(1,(performance.now()-o.popT)/220):1,
     back=pe<1?1+2.7*Math.pow(pe-1,3)+1.7*Math.pow(pe-1,2):1,pop=pe<1?(1-back)*.9:0;
-   c.scale(1+hu*.16-pop*.12,1-hu*.13+pop*.14)}
+   const lt=o.landT?(performance.now()-o.landT)/200:1,ld=lt<1?1-lt:0;c.scale(1+hu*.16-pop*.12+ld*.18,1-hu*.13+pop*.14-ld*.16)}
   if(!o.hero&&o.gone>0){const g=o.gone;c.scale(1-g*.35,1+g*.45)}
   const flashing=o.flashT&&performance.now()<o.flashT;if(flashing)c.filter='brightness(3.2) saturate(.25)';else if(!o.hero&&o.gone>0)c.filter=`brightness(${1+o.gone*1.4}) sepia(${o.gone*.6})`;
   {const sd=(o.name.length*1.7)%6,br=Math.sin(t*(o.hero?2.4:1.6)+sd)*.02*(o.hp>0?1:0),dir=e.back?-1:1;let rot=0,sx=1-br*.6,sy=1+br;
    if(o.hero){rot+=Math.sin(o.swing*Math.PI)*.16*dir-(o.hurt||0)*.35*dir;if(o.cast>0){sy+=Math.sin(t*20)*.01*o.cast}}
    else{if(o.tele){rot-=.07+Math.sin(t*11)*.03;sy*=.92+Math.sin(t*11)*.015;sx*=1.07}if(o.lunge>0){sx*=1-o.lunge*.12;sy*=1+o.lunge*.16}if(o.feinting){rot+=Math.sin(t*30)*.05}rot+=(o.hurt||0)*.4;sx*=1+(o.hurt||0)*.25;sy*=1-(o.hurt||0)*.2;if(o.lunge>0)rot+=o.lunge*.18}
-   if(!o.hero){c.rotate(rot);c.scale(sx,sy)}}
+   if(!o.hero){c.rotate(rot);c.scale(sx,sy)}else if(o.hp>0&&!o.swing)c.scale(1-br*.3,1+br*.7)}
   if(o.hp<=0&&o.hero)c.globalAlpha=.35;if(o.hero&&cam.mode==='aimSide'&&cam.focus&&o!==cam.focus)c.globalAlpha=.18;if(!o.hero&&o.gone)c.globalAlpha=1-o.gone;
   c.lineJoin='round';SHADE=o.shape==='elemental'||o.shape==='specter'?0:1;
   DRAW[o.shape]({ref:o,back:e.back,t,swing:o.swing||0,cast:o.cast||0,draw:o.draw||0,tele:o.tele,phase:o.phaseIdx||0,hurt:o.hurt||0,anim:o.anim,atk:o.atk||0,atkPow:o.atkPow||1,frame:fr});
@@ -1691,7 +1704,7 @@ function ring(o){
  return new Promise(res=>{
   const t0=performance.now(),pause=o.feint||0,pauseAt=o.lead*.38,hit=t0+o.lead+pause;
   const T={type:'ring',t0,lead:o.lead,pause,pauseAt,hit,anchor:o.anchor,defense:!!o.defense,label:o.label,limit:hit+o.good/2+90,foe:o.foe,done:false,style:o.style,color:o.color,steps:o.steps,step:o.step,lit:o.lit||[],theta:-Math.PI/2+(rnd()-.5)*2.4,perfW:o.perfect,goodW:o.good,texts:o.texts,dcol:o.dcol};
-  T.finish=r=>{if(T.done)return;T.done=true;state.timing=null;state.stats.total++;if(r==='perfect')state.stats.perfect++;state.lastRes=r;if(!T.defense&&state.active)gainUlt(state.active,ULT[r]||0);
+  T.finish=r=>{if(T.done)return;T.done=true;state.timing=null;state.stats.total++;if(r==='perfect')state.stats.perfect++;state.lastRes=r;streakOn(r,T);if(!T.defense&&state.active)gainUlt(state.active,ULT[r]||0);
    const w=T.anchor();FX.text(w,(T.texts||{perfect:'PERFEITO!',good:'Bom',miss:'Errou'})[r],r==='perfect'?'#f2b544':r==='good'?'#45d6c4':'#ff5a6a',r==='perfect',84);res(r)};
   if(o.style==='orbit'){// zona sorteada; o ponteiro sai do topo e chega no começo da zona no instante do acerto
    T.zoneA=-Math.PI/2+Math.PI*(.75+rnd()*.95);T.om=(T.zoneA+Math.PI/2)/o.lead;T.limit=hit+o.good-o.perfect/2+40;
@@ -1883,7 +1896,7 @@ function stIcons(o){const st=o.st||{};let h='';for(const k in st)if(st[k]>0)h+=`
 // barra com rastro: a parte perdida fica clara e desce depois
 function setBar(el,pct){const i=el.querySelector('i:not(.tr)'),tr=el.querySelector('.tr');const w=Math.max(0,Math.min(100,pct))+'%';i.style.width=w;if(tr){if(parseFloat(tr.style.width||'100')<pct)tr.style.transition='none';tr.style.width=w;tr.offsetWidth;tr.style.transition=''}}
 function hud(){
- state.heroes.forEach(h=>{const el=$('#c-'+h.id);el.className='hero panel'+(state.active===h?' on':'')+(h.hp<=0?' ko':'');
+ state.heroes.forEach(h=>{const el=$('#c-'+h.id);el.className='hero panel'+(state.active===h?' on':'')+(h.hp<=0?' ko':'')+(h.hp>0&&h.hp<h.max*.25?' low':'');
   if(el.dataset.built!==h.id){el.dataset.built=h.id;el.innerHTML=`<div class="med">${icon(ROLE_IC[h.id],26)}</div><div class="nm"><b></b><span class="hp">${icon('heart',13)}<span></span></span></div><div class="bar"><i class="tr"></i><i class="hpok shine"></i></div><div class="row2"><span class="aps"></span><span class="sts"></span><span class="def" title="${DEFTIP[h.id]}">${icon(DEF[h.id].ic,17)}</span></div>`;el.querySelector('b').textContent=h.name}
   el.title=`${h.name}, ${h.role}, nível ${state.level}`;
   el.querySelector('.hp span').textContent=Math.max(0,h.hp);setBar(el.querySelector('.bar'),h.hp/h.max*100);
@@ -2182,14 +2195,14 @@ async function foeTurn(f){
   const r=await pr;
   f.lunge=1;let riposte=null;const ecol=FOE_TRAIL[f.shape]||'255,110,120';
   live.forEach(h=>{const w=anchorOf(h,1);if(r==='perfect'){FX.slash(w,i+1,'miss',false,ecol)}else{FX.slash(w,i+1,r==='miss'?'perfect':'good',false,ecol);FX.h('cres',w,ecol,{ang:[-.5,2.6,-1.1][i%3],r:.95});if(r==='miss'){FX.star(w,'255,90,100',90);FX.sparks(w,10,'255,120,120')}}});
-  for(const h of live){const D=DEF[h.id],d=r==='perfect'?0:r==='good'?Math.round(h.max*a.pct*D.leak):Math.round(h.max*a.pct);
+  for(const h of live){const D=DEF[h.id],d=r==='perfect'?0:r==='good'?Math.round(h.max*a.pct*D.leak*(FURY()?1.15:1)):Math.round(h.max*a.pct*(FURY()?1.15:1));
    if(r==='perfect'){defendFx(h,f);gainAP(h,AP.parry);gainUlt(h,ULT.parry);
     if(h.id==='kael')riposte=h;
     if(h.id==='lyra'){addSyn(8);FX.text(anchorOf(h,2.6),'+8 sinergia','#45d6c4')}
     if(h.id==='sena'&&f.hp>0){f.mark=true;f.markMult=SENA.mark+(h.mods.markBonus||0);FX.seal(anchorOf(f,0))}
     if(h.mods.healParry){(h.mods.healParty?aliveHeroes():[h]).forEach(x=>{const n=Math.round(x.max*h.mods.healParry);x.hp=Math.min(x.max,x.hp+n);FX.text(anchorOf(x,2.4),'+'+n,'#6fdc8c')})}
     if(h.mods.rainBolt&&state.terrain==='chuva'&&f.hp>0){FX.bolt(anchorOf(f,0));sfx.bolt();damageFoe(f,18,'bolt',h)}}
-   else{h.hp=Math.max(0,h.hp-d);h.hurt=.45;h.kb=.6;FX.hit(anchorOf(h,1),ecol,d>h.max*.25?'large':'medium',anchorOf(h,0));gainUlt(h,ULT.hurt);FX.dmg(anchorOf(h,2.1),d,'hero',r==='miss'&&d>h.max*.3);
+   else{h.hp=Math.max(0,h.hp-d);h.hurt=.45;h.kb=.6;FX.hit(anchorOf(h,1),ecol,d>h.max*.25?'large':'medium',anchorOf(h,0));hudHit($('#c-'+h.id),'hit');gainUlt(h,ULT.hurt);FX.dmg(anchorOf(h,2.1),d,'hero',r==='miss'&&d>h.max*.3);
     if(r==='good')guardFx(h);if(a.inflict&&r==='miss')addStatus(h,a.inflict,2);if(h.hp<=0)log(h.name+' caiu!')}}
   if(r==='perfect'){sfx.perfect();addSyn(SYN.parry);impact(2);shake(.25);await hitstop(80)}
   else if(r==='good'){sfx.block();shake(.15)}
@@ -2232,7 +2245,7 @@ let runId=0;
 function runFight(i){wipe(()=>runFight0(i))}
 async function runFight0(i){
  const id=++runId,F=FIGHTS[i];music.hot=0;music.play(FIGHT_THEME[i]||'combate');$('#game').classList.remove('menu-on');
- state.fight=i;state.level=i+1;state.tier=tierOf(i);state.round=1;state.synergy=0;state.storm=0;state.stats={perfect:0,total:0,defMiss:0};state.target=0;fx.length=0;decals.length=0;
+ state.fight=i;state.level=i+1;state.tier=tierOf(i);state.round=1;state.synergy=0;state.storm=0;state.stats={perfect:0,total:0,defMiss:0};state.target=0;fx.length=0;decals.length=0;state.streak=0;state._fury=0;if(typeof streakShow==='function')streakShow();
  state.terrain=F.terrain||'limpo';state.terrainTurns=F.terrain?3:0;
  state.heroes=HEROES.map(d=>makeHero(d,state.level));state.partySyn=state.heroes.reduce((a,h)=>a+(h.mods.synGain||0),0);state.synergy=Math.min(100,state.heroes.reduce((a,h)=>a+(h.mods.startSyn||0),0));state.foes=F.foes.map((k,j)=>makeFoe(k,j,F.foes.length,F.hpScale));
  $('#fName').textContent=`${i+1}. ${F.name}`;$('#fTeach').textContent=F.teach;$('#menu').hidden=true;$('#result').hidden=true;$('#camp').hidden=true;
@@ -2468,6 +2481,8 @@ function frame(now){
    if(o.st.burn&&rnd()<dt*9)spawn({k:'dot',w:anchorOf(o,.3+rnd()*1.2),ox:(rnd()-.5)*40,oy:0,vx:(rnd()-.5)*20,vy:-70-rnd()*50,g:-20,life:.6,col:rnd()<.5?'255,150,40':'255,220,90',r:3+rnd()*3});
    if(o.st.wet&&rnd()<dt*6)spawn({k:'dot',w:anchorOf(o,1+rnd()*.8),ox:(rnd()-.5)*50,oy:0,vx:0,vy:20,g:500,life:.5,col:'140,190,255',r:2.5});
    if(o.st.bleed&&rnd()<dt*5)spawn({k:'dot',w:anchorOf(o,1),ox:(rnd()-.5)*40,oy:0,vx:(rnd()-.5)*30,vy:0,g:400,life:.6,col:'200,20,40',r:3})});
+  if(FURY()){state.foes.forEach(o=>{if(o.hp>0&&rnd()<dt*7)spawn({k:'dot',w:anchorOf(o,.2+rnd()*1.4),ox:(rnd()-.5)*70,oy:0,vx:(rnd()-.5)*20,vy:-60-rnd()*40,g:-10,life:.7,col:'255,50,60',r:3+rnd()*3})});
+   if(!state._fury&&state.phase==='HERO_SELECT'){state._fury=1;log('Os inimigos entram em fúria: batem 15% mais forte.');state.foes.forEach(o=>{if(o.hp>0)FX.h('burst',anchorOf(o,1.2),'255,60,60',{r:.9})});sfx.heavy&&sfx.heavy()}}
   if(state.phase==='HERO_SELECT')state.heroes.forEach(h=>{if(h.hp>0&&!h.atk&&rnd()<dt*.25){h.atk=1;h.atkPow=.12}})}
  state.hurtA=Math.max(0,state.hurtA-rdt*1.4);state.whiteA=Math.max(0,(state.whiteA||0)-rdt*2.2);
  {const r=cam.roll||0,z=1+Math.abs(r)*1.2,co=Math.cos(r)*z*DPR,si=Math.sin(r)*z*DPR,ex=W/2*DPR-(co*W/2-si*H/2),ey=H/2*DPR-(si*W/2+co*H/2);
@@ -2491,6 +2506,41 @@ if(location.hash==='#debug')window.__rpg={state,music};
 window.claude?.hot?.snapshot?.(progressData);
 document.querySelectorAll('.musbtn:not(.feelbtn)').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();au();music.toggle()}));
 document.querySelectorAll('.feelbtn').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();FEEL.k=FEEL.k>=1?.5:FEEL.k>0?0:1;try{localStorage.setItem('rpg-feel',FEEL.k)}catch(_){}feelIcon();if(FEEL.k)shake(.4)}));feelIcon();
+// ============ PACOTE DE 20 MELHORIAS (skills do repositório: game-ui-ux, game-feel, camera-systems, rpg, shader-programming) ============
+HPAL.dust=['#241a14','#7a6a58','#ab9b84','#e2d6c2'];
+// [HUD 1-2] painel de quem apanhou treme e avermelha (game-ui-ux: HUD reage a evento, não a cada frame)
+function hudHit(el,kind){if(!el||!el.animate)return;const sh=REDUCE||!FEEL.k?0:1;
+ if(kind==='hit')el.animate([{transform:'translateX(0)',filter:'brightness(1)'},{transform:`translateX(${-7*sh}px)`,filter:'brightness(1.6) sepia(1) hue-rotate(-40deg) saturate(5)'},{transform:`translateX(${6*sh}px)`},{transform:`translateX(${-3*sh}px)`},{transform:'translateX(0)',filter:'brightness(1)'}],{duration:340,easing:'ease-out'});
+ else el.animate([{transform:'scale(1.4)'},{transform:'scale(1)'}],{duration:280,easing:'cubic-bezier(.2,1.6,.4,1)'})}
+// [HUD 6 + JOGO 17] sequência de perfeitos: +3% de dano por acerto (até +15%), a cada 5 ganha +6 de sinergia; errar zera
+const stEl=document.createElement('div');stEl.id='streak';stEl.className='panel';stEl.hidden=true;stEl.innerHTML='<b></b><small></small>';$('#game').appendChild(stEl);
+function streakShow(){if((state.streak||0)>=2){stEl.hidden=false;stEl.querySelector('b').textContent='x'+state.streak;stEl.querySelector('small').textContent='+'+Math.min(15,state.streak*3)+'% dano';hudHit(stEl,'pop')}else stEl.hidden=true}
+function streakOn(r,T){const p=state.streak||0;state.streak=r==='perfect'?p+1:r==='miss'?0:p;
+ // [VISUAL 14] perfeito: anel de choque no ponto do acerto
+ if(r==='perfect'){const w=T.anchor();FX.h('ring',w,T.defense?'parry':'arcane',{r:.45,flat:false,life:.35});if(state.streak%5===0){addSyn(6);FX.text(add(w,[0,.7,0]),'Sequência! +6','#45d6c4')}}
+ if(r==='miss'&&p>=3)FX.text(add(T.anchor(),[0,.7,0]),'Sequência perdida','#ff5a6a');streakShow()}
+// [JOGO 17-18 + VISUAL 15] bônus da sequência, variação de ±8% no dano (skill rpg) e câmera lenta no golpe que encerra a luta
+const _damageFoe=damageFoe;
+damageFoe=function(f,raw,el,by,brk){const hp0=f.hp,alive0=aliveFoes().length;
+ raw*=(1+Math.min(.15,(state.streak||0)*.03))*(.92+rnd()*.16);
+ const res=_damageFoe(f,raw,el,by,brk);hudHit($('#foes').children[state.foes.indexOf(f)],'hit');
+ if(hp0>0&&f.hp<=0&&alive0===1){cam.kick=.08;state.freeze=performance.now()+(REDUCE?120:300);FX.text(anchorOf(f,2.2),'FIM!','#ffe36a',true);sfx.heavy&&sfx.heavy()}
+ return res};
+// [VISUAL 16] golpe grande ilumina o chão na cor do efeito por um instante
+ADD_FX.add('hlight');
+PAINT_FX.hlight=f=>{const p=proj(f.w);if(!p)return;const e=f.age/f.life,R=p.s/100*260*(1+e*.4);c.save();c.translate(p.x,p.y);c.scale(1,.4);const g=c.createRadialGradient(0,0,0,0,0,R);g.addColorStop(0,f.col+Math.round(150*(1-e)).toString(16).padStart(2,'0'));g.addColorStop(1,f.col+'00');c.fillStyle=g;c.fillRect(-R,-R,R*2,R*2);c.restore()};
+const _hit=FX.hit;FX.hit=(w,pal,tier,ground)=>{_hit(w,pal,tier,ground);if(tier==='large'&&ground){const P=typeof pal==='string'?(HPAL[pal]||hpalFrom(pal)):pal;spawn({k:'hlight',w:ground.slice(),col:P[2],life:.45})}};
+// [JOGO 20] teclas 1-9 escolhem a habilidade (o jogo é de PC com teclado)
+addEventListener('keydown',e=>{if(/^[1-9]$/.test(e.key)&&state.phase==='HERO_SELECT'&&!e.repeat){const b=[...document.querySelectorAll('#actions button')][+e.key-1];if(b&&!b.disabled){b.click();e.preventDefault()}}});
+// [ANIMAÇÃO 10-13] pousos, poeira do empurrão, inimigos chegando e pulinho de "minha vez"
+function animTick(o,p,k){const nT=performance.now();
+ if(o.hero){const j=o.jumpT;if(o._pj!=null&&o._pj<1&&j>=1&&o.hp>0){o.landT=nT;FX.h('puff',anchorOf(o,0),'dust',{r:.45,n:4})}o._pj=j;
+  const act=o===state.active&&state.phase==='HERO_SELECT';if(act&&!o._act&&o.hp>0)heroJump(o,.28,7);o._act=act}
+ else{if((o.kb||0)>(o._pkb||0)+.15)FX.h('puff',anchorOf(o,0),'dust',{r:.7,n:5});o._pkb=o.kb||0;
+  if(!o._sp){if(!['START_ROUND','HERO_SELECT'].includes(state.phase))return 320*k;o._sp=nT+200}const e=Math.max(0,(nT-o._sp)/480);if(e<1)return(1-e*e)*320*k;if(!o._spl){o._spl=1;FX.h('puff',anchorOf(o,0),'dust',{r:1,n:7});FX.h('ring',anchorOf(o,0),'dust',{r:1.1});if(FEEL.k)shake(.15)}}
+ return 0}
+// [JOGO 19] fúria: a partir da 6ª rodada os inimigos batem 15% mais forte (lutas estavam fáceis)
+const FURY=()=>state.round>=6;
 const start=d=>{if(d&&d.unlocked)loadProgress(d);resize();showMenu0();musIcon();requestAnimationFrame(frame)};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
