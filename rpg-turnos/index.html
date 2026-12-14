@@ -1400,6 +1400,8 @@ function drawActors(t){
   if(e.flame){const k=p.s/100;drawFlame(c,p.x,p.y,k*1.25,t,e.flame[3]*50,1,true);gc.save();gc.globalCompositeOperation='lighter';const gl=gc.createRadialGradient(p.x,p.y-40*k,0,p.x,p.y-40*k,110*k);gl.addColorStop(0,'rgba(255,120,40,.3)');gl.addColorStop(1,'rgba(255,120,40,0)');gc.fillStyle=gl;gc.fillRect(p.x-110*k,p.y-150*k,220*k,220*k);gc.restore();c.globalAlpha=1;return}
   const o=e.o,size=o.size||1,k=p.s/100*size;
   {const rx=56*k*(o.hero?1:1.4);c.save();c.translate(p.x,p.y);c.scale(1,.26);const g=c.createRadialGradient(0,0,0,0,0,rx);g.addColorStop(0,'rgba(5,3,12,.55)');g.addColorStop(.6,'rgba(5,3,12,.3)');g.addColorStop(1,'rgba(5,3,12,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,rx,0,7);c.fill();c.restore()}
+  if(o.hero&&o===state.active&&o.hp>0&&state.phase==='HERO_SELECT'){const P=HPAL[{kael:'blade',lyra:'arcane',sena:'ink'}[o.id]]||HPAL.parry,pu=.5+.5*Math.sin(t*4);c.save();c.translate(p.x,p.y);c.scale(1,.3);c.beginPath();c.arc(0,0,(66+pu*6)*k,0,7);c.lineWidth=9*k;c.strokeStyle=P[0];c.stroke();c.lineWidth=4*k;c.strokeStyle=P[2];c.stroke();
+   for(let i=0;i<4;i++){const a=t*.8+i*Math.PI/2;c.beginPath();c.arc(0,0,(66+pu*6)*k,a,a+.35);c.lineWidth=9*k;c.strokeStyle=P[3];c.stroke()}c.restore()}
   if(o.tele){const pulse=.5+.5*Math.sin(t*14);c.save();c.translate(p.x,p.y);c.scale(1,.3);c.beginPath();c.arc(0,0,(115+pulse*18)*k,0,7);c.lineWidth=12*k;c.strokeStyle='#3a0610';c.stroke();c.lineWidth=5*k;c.strokeStyle='#ff3a4a';c.stroke();c.restore();c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(p.x,p.y-110*k,0,p.x,p.y-110*k,170*k);g.addColorStop(0,`rgba(255,60,70,${.25+pulse*.25})`);g.addColorStop(1,'rgba(255,60,70,0)');c.fillStyle=g;c.fillRect(p.x-170*k,p.y-280*k,340*k,340*k);c.restore()}
   {const hu=o.hurt||0;if(hu>(o._ph||0)+.01)o.flashT=performance.now()+(REDUCE||!FEEL.k?0:85);o._ph=hu;
    const sw=o.swing||0;if(sw>(o._ps||0)+.05)o.popT=performance.now();o._ps=sw}
@@ -2021,7 +2023,9 @@ PAINT_FX.skybolt=(f,k)=>{const top=proj([f.w[0],22,f.w[2]]),bot=proj([f.w[0]+3,0
 function makeHero(d,lvl){const mods=mergeMods(Rules.mods(Object.values(state.eq[d.id]||{}).filter(Boolean)),talentMods(d.id)),max=Math.round(d.hp*(1+LVL_HP*(lvl-1))*(1+(mods.hp||0)));return{def:d,mods,id:d.id,name:d.name,role:d.role,shape:d.id,hero:true,max,hp:max,ap:AP.start+(mods.startAP||0),ult:0,st:{},blink:rnd()*4,base:d.pos.slice(),dash:false,dashK:0,swing:0,cast:0,draw:0,hurt:0}}
 function makeFoe(key,i,n,scale){const d=FOES[key],xs=n===1?[0]:n===2?[-1.8,1.8]:[-3,0,3],max=Math.round(d.hp*(scale||1));
  return{def:d,name:d.name,shape:d.shape,size:d.size,max,hp:max,brk:0,brkMax:Math.round(max*BREAK.max),st:{},seed:rnd()*9,base:[xs[i],0,-4.6-(n>1&&i===1?.6:0)],phaseIdx:0,shield:0,mark:false,tele:0,lunge:0,hurt:0,gone:0}}
-function setTerrain(t,turns){state.terrain=t;state.terrainTurns=turns;hud()}
+function setTerrain(t,turns){const ch=state.terrain!==t;state.terrain=t;state.terrainTurns=turns;hud();
+ // virada de terreno: onda chapada atravessando o campo na cor do novo clima
+ if(ch&&state.heroes.length){const pal=t==='fogo'?'fire':t==='chuva'?'rain':'heal',mid=lerp3(state.heroes[0].base,(state.foes[0]||state.heroes[0]).base,.5);FX.h('ring',mid,pal,{r:3.2,life:.8});FX.h('ring',mid,pal,{r:2,life:.6});impact(1)}}
 function addSyn(d){if(d>0)d=Math.round(d*(1+state.partySyn));state.synergy=Rules.synergy(state.synergy,d);hud()}
 function aliveFoes(){return state.foes.filter(f=>f.hp>0)}
 function aliveHeroes(){return state.heroes.filter(h=>h.hp>0)}
