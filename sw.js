@@ -1,5 +1,6 @@
-const C='controle-v34';
-const FILES=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+const C='controle-v35';
+const FILES=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png',
+ 'nyx/batb.webp','nyx/batl.webp','nyx/batr.webp','nyx/cal.webp','nyx/candle.webp','nyx/card.webp','nyx/castle.webp','nyx/chest.webp','nyx/coin.webp','nyx/fx.webp','nyx/heartb.webp','nyx/heartl.webp','nyx/heartr.webp','nyx/moon.webp','nyx/nyx.css','nyx/nyx.js','nyx/nyx.webp'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
 const put=(req,res)=>{const cp=res.clone();caches.open(C).then(c=>c.put(req,cp));return res};

@@ -1,0 +1,70 @@
+/* Nyx V3: vampira, cenário e enfeites (só no Modo Nyx) */
+#nyx.v3{right:auto;left:0;top:auto;bottom:calc(133px + env(safe-area-inset-bottom,0px));width:104px;height:128px;transition:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;will-change:transform}
+#nyx.v3 #nyxs,#nyx.v3 #nyxfx,#nyx.v3::before,#nyx.v3::after{display:none!important}
+#nyx:not(.v3) .n3,#nyx:not(.v3) .n3fx{display:none}
+.n3,.n3fx{position:absolute;left:50%;bottom:0;width:0;height:0;pointer-events:none}
+.n3cv{position:absolute;left:-132px;bottom:-16px;width:264px;height:236px}
+.n3aura{position:absolute;left:-95px;bottom:-22px;width:190px;height:180px;background:radial-gradient(closest-side,#b061ff66,#8a3fe02e 55%,#8a3fe000);animation:n3aura 4s ease-in-out infinite}
+@keyframes n3aura{50%{opacity:.65;transform:scale(1.07)}}
+.n3sombra{position:absolute;left:-42px;bottom:-6px;width:84px;height:13px;border-radius:50%;background:radial-gradient(closest-side,#000,#0000)}
+.voando .n3cv,.voando .n3aura{visibility:hidden}
+.nb,.n3cor{position:relative;width:62px;height:30px}
+.nb i,.n3cor i{position:absolute;inset:0;background:center/100% 100% no-repeat}
+.nb .wl{background-image:url(batl.webp);transform-origin:37% 40%;animation:asaL .26s ease-in-out infinite alternate}
+.nb .wr{background-image:url(batr.webp);transform-origin:63% 40%;animation:asaR .26s ease-in-out infinite alternate}
+.nb .bd{background-image:url(batb.webp);animation:n3corpo .26s ease-in-out infinite alternate}
+@keyframes asaL{from{transform:rotate(16deg) scaleY(1.05)}to{transform:rotate(-34deg) scaleY(.86)}}
+@keyframes asaR{from{transform:rotate(-16deg) scaleY(1.05)}to{transform:rotate(34deg) scaleY(.86)}}
+@keyframes n3corpo{from{transform:translateY(2px)}to{transform:translateY(-3px)}}
+.n3bat{position:absolute!important;left:-41px;bottom:44px;width:82px;height:40px;visibility:hidden;filter:drop-shadow(0 0 9px #c06bff99)}
+.voando .n3bat{visibility:visible}.n3bat.vira{transform:scaleX(-1)}
+.nb .flor{inset:auto;left:57%;top:2%;width:14%;height:28%;border-radius:50%;background:radial-gradient(circle at 50% 50%,#fff 0 16%,#d58bff 18% 60%,#8e46d6 62%);box-shadow:0 0 0 1px #2a1140}
+.n3cor{position:absolute;left:0;top:0;width:96px;height:47px;filter:drop-shadow(0 0 10px #ff3d74aa)}
+.n3cor .wl{background-image:url(heartl.webp);transform-origin:34% 45%;animation:asaL .3s ease-in-out infinite alternate}
+.n3cor .wr{background-image:url(heartr.webp);transform-origin:66% 45%;animation:asaR .3s ease-in-out infinite alternate}
+.n3cor .bd{background-image:url(heartb.webp)}
+.n3f{position:absolute;background:url(fx.webp) 0 0/900% 100% no-repeat;pointer-events:none}
+.n3f.m{background:url(coin.webp) center/contain no-repeat}
+.n3fum{position:absolute;border-radius:50%;background:radial-gradient(circle at 40% 35%,#cf9bff,#6b2fb0 60%,#3a1670)}
+.n3fum.p{background:#cbb2ea88}
+.n3chuva{position:fixed;inset:0;pointer-events:none;z-index:8;overflow:hidden}
+.n3vela{position:absolute;left:-128px;bottom:-4px;width:46px;height:53px;background:url(candle.webp) bottom/contain no-repeat;opacity:0;transform:translateY(8px) scale(.8);transform-origin:50% 100%;transition:opacity .7s,transform .7s cubic-bezier(.34,1.56,.64,1)}
+.dorme .n3vela{opacity:1;transform:none}
+.n3vela u{position:absolute;width:30px;height:30px;left:-3px;top:-7px;border-radius:50%;background:radial-gradient(closest-side,#ff79d8aa,#ff79d800);animation:chama .7s ease-in-out infinite alternate}
+.n3vela u:nth-child(2){left:8px;top:-13px;animation-duration:.9s}.n3vela u:nth-child(3){left:20px;animation-duration:.6s}
+@keyframes chama{from{transform:scale(.75);opacity:.6}to{transform:scale(1.15);opacity:1}}
+#nyx.v3 .bub{right:auto;bottom:140px;max-width:min(230px,calc(100vw - 24px));border-radius:16px;transform-origin:var(--rabo,50%) 100%;z-index:3}
+#nyx.v3 .bub::after{content:"";position:absolute;left:var(--rabo,50%);bottom:-7px;width:11px;height:11px;margin-left:-6px;background:inherit;border:solid var(--y);border-width:0 2px 2px 0;transform:rotate(45deg)}
+/* morcego que cruza a tela */
+#bat.v3{width:54px;height:27px;filter:drop-shadow(0 3px 4px #0007)}#bat.v3 .nb{width:54px;height:27px}
+/* cenário */
+#cena{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+#cena canvas{position:absolute;inset:0;width:100%;height:100%}
+#cena .lua{position:absolute;right:-34px;top:calc(env(safe-area-inset-top,0px) - 22px);width:250px;height:176px;background:url(moon.webp) center/contain no-repeat;opacity:.62;filter:drop-shadow(0 0 26px #a56bff99);animation:lua 11s ease-in-out infinite}
+@keyframes lua{50%{transform:translateY(9px) rotate(-1.2deg)}}
+#cena .cast{position:absolute;left:50%;bottom:calc(112px + env(safe-area-inset-bottom,0px));width:min(430px,112vw);aspect-ratio:638/593;margin-left:max(-215px,-56vw);background:url(castle.webp) bottom/contain no-repeat;opacity:.5;-webkit-mask-image:linear-gradient(#000 70%,#0000);mask-image:linear-gradient(#000 70%,#0000)}
+#cena .nv{position:absolute;width:150%;height:150px;left:-25%;background:radial-gradient(38% 50% at 25% 55%,#7a45c44d,#7a45c400),radial-gradient(34% 44% at 62% 45%,#5b2fa24d,#5b2fa200),radial-gradient(26% 40% at 86% 60%,#8d4fd640,#8d4fd600);animation:nevoa 26s ease-in-out infinite alternate}
+#cena .nv.a{top:90px}#cena .nv.b{top:44%;animation-duration:34s;animation-direction:alternate-reverse}#cena .nv.c{bottom:70px;height:190px;animation-duration:21s}
+@keyframes nevoa{from{transform:translateX(-9%)}to{transform:translateX(9%)}}
+:root.anime{--panel:#1f1437d9;--panel2:#33225aeb}
+:root.anime .sheet .group,:root.anime .sheet input,:root.anime .sheet select,:root.anime #v-ajustes input,:root.anime #v-ajustes textarea{--panel:#1f1437}
+:root.anime .bub{--panel:#24163f}
+:root.anime .group,:root.anime .cal,:root.anime .renda,:root.anime .mini>div{box-shadow:inset 0 0 0 1px #8f5bd62e,0 6px 18px -12px #000}
+/* enfeites dos painéis */
+.deco{display:none}
+:root.anime .deco{display:block;position:absolute;z-index:-1;pointer-events:none;background:center/contain no-repeat;animation:deco 3.6s ease-in-out infinite}
+@keyframes deco{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-5px) rotate(1.5deg)}}
+.deco.caixao{right:12px;top:8px;width:92px;height:80px;background-image:url(chest.webp)!important}
+.deco.caixao::before,.deco.caixao::after{content:"";position:absolute;left:44%;top:34%;width:15px;height:15px;background:url(coin.webp) center/contain no-repeat;animation:salta 3.2s ease-in-out infinite}
+.deco.caixao::after{left:60%;width:12px;height:12px;animation-delay:1.5s}
+@keyframes salta{0%,50%{transform:none;opacity:0}56%{opacity:1}75%{transform:translate(-5px,-26px) rotate(160deg);opacity:1}94%{opacity:1}100%{transform:translate(-9px,3px) rotate(330deg);opacity:0}}
+.hero.bad .deco.caixao{filter:saturate(.35) brightness(.7);animation:treme 2.6s ease-in-out infinite}.hero.bad .deco.caixao::before,.hero.bad .deco.caixao::after{display:none}
+@keyframes treme{0%,78%,100%{transform:none}82%,90%{transform:rotate(-3deg)}86%,94%{transform:rotate(3deg)}}
+.deco.cartao{left:18px;top:14px;width:82px;height:54px;background-image:url(card.webp)!important}
+:root.anime .temdeco .chip{visibility:hidden;height:40px;width:82px}
+.deco.calen{right:14px;top:14px;width:104px;height:88px;background-image:url(cal.webp)!important}
+:root.anime #pxr .av{background:url(coin.webp) center/88% no-repeat;perspective:200px;animation:moeda 4.5s ease-in-out infinite}:root.anime #pxr .av svg{visibility:hidden}
+@keyframes moeda{0%,62%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
+@media(prefers-reduced-motion:reduce){.n3chuva{display:none}}
+
+:root.anime h2,:root.anime .seeall,:root.anime h1 small{color:#cbb8ea;text-shadow:0 1px 6px #110a1d}
