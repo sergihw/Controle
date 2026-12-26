@@ -2,7 +2,7 @@
    Sem dependências. Uso: const N=NyxV3({root,bub,cena,bat,calma}); N.on(true); N.mood('n'); N.event('pix'); */
 window.NyxV3=function(o){
 'use strict';
-const ATLAS={"w":2048,"h":2022,"f":{"thumb":[0,0,333,436,-261,654,504,660],"worry":[337,0,312,433,-241,650,472,656],"angry":[653,0,308,432,-241,650,466,655],"shock":[965,0,333,432,-264,648,504,654],"happy":[1302,0,316,430,-247,647,479,652],"cry":[1622,0,305,430,-242,645,462,651],"laugh":[0,440,317,428,-248,644,480,649],"think":[321,440,312,428,-260,643,473,649],"standc":[637,440,306,428,-243,643,464,649],"love":[947,440,310,427,-239,641,470,647],"party":[1261,440,322,427,-259,641,488,647],"stand":[1587,440,299,426,-241,640,453,646],"sleepy":[0,872,344,426,-269,639,521,645],"wallet":[348,872,320,424,-264,638,485,643],"wave":[672,872,359,423,-278,636,544,641],"phone":[1035,872,350,416,-286,624,531,630],"juice":[1389,872,358,405,-286,608,542,614],"look":[0,1302,346,376,-269,564,525,569],"sit":[350,1302,348,375,-271,563,527,568],"coins":[702,1302,353,372,-274,558,535,564],"hug":[1059,1302,434,368,-329,552,657,557],"yawn":[1497,1302,390,356,-288,534,591,539],"sleep":[0,1682,510,261,-362,390,773,396],"love_b":[514,1682,146,88,-101,516,221,133],"coins_b":[664,1682,149,85,-129,391,226,129],"wave_b":[817,1682,147,84,-108,486,223,128],"wallet_b":[968,1682,148,82,-103,479,224,124],"happy_b":[1120,1682,149,81,-109,521,226,123],"angry_b":[1273,1682,152,81,-116,494,230,122],"juice_b":[1429,1682,150,80,-122,443,228,121],"sit_b":[1583,1682,154,77,-123,405,233,117],"shock_b":[1741,1682,149,77,-110,508,226,117],"worry_b":[0,1947,152,75,-115,496,230,113],"phone_b":[156,1947,152,75,-110,454,230,113],"stand_b":[312,1947,148,74,-111,502,224,112]}};
+const ATLAS={"w":2048,"h":2027,"f":{"thumb":[0,0,333,436,-261,654,504,660],"worry":[337,0,312,433,-241,650,472,656],"angry":[653,0,308,432,-241,650,466,655],"shock":[965,0,333,432,-264,648,504,654],"happy":[1302,0,316,430,-247,647,479,652],"cry":[1622,0,305,430,-242,645,462,651],"laugh":[0,440,317,428,-248,644,480,649],"think":[321,440,312,428,-260,643,473,649],"standc":[637,440,306,428,-243,643,464,649],"love":[947,440,310,427,-239,641,470,647],"party":[1261,440,322,427,-259,641,488,647],"stand":[1587,440,299,426,-241,640,453,646],"sleepy":[0,872,344,426,-269,639,521,645],"wallet":[348,872,320,424,-264,638,485,643],"wave":[672,872,359,423,-278,636,544,641],"phone":[1035,872,350,416,-286,624,531,630],"juice":[1389,872,358,405,-286,608,542,614],"look":[0,1302,346,376,-269,564,525,569],"sit":[350,1302,348,375,-271,563,527,568],"coins":[702,1302,353,372,-274,558,535,564],"hug":[1059,1302,434,368,-329,552,657,557],"yawn":[1497,1302,390,356,-288,534,591,539],"sleep":[0,1682,510,261,-362,390,773,396],"party_0":[514,1682,117,128,-195,534,178,194],"party_1":[635,1682,104,117,48,527,158,177],"yawn_1":[743,1682,84,115,61,437,127,174],"wave_0":[831,1682,79,99,-125,398,120,150],"thumb_0":[914,1682,76,96,57,445,115,145],"yawn_0":[994,1682,126,93,-206,366,191,141],"love_b":[1124,1682,146,88,-101,516,221,133],"coins_b":[1274,1682,149,85,-129,391,226,129],"wave_b":[1427,1682,147,84,-108,486,223,128],"wallet_b":[1578,1682,148,82,-103,479,224,124],"happy_b":[1730,1682,149,81,-109,521,226,123],"angry_b":[1883,1682,152,81,-116,494,230,122],"juice_b":[0,1947,150,80,-122,443,228,121],"sit_b":[154,1947,154,77,-123,405,233,117],"shock_b":[312,1947,149,77,-110,508,226,117],"worry_b":[465,1947,152,75,-115,496,230,113],"phone_b":[621,1947,152,75,-110,454,230,113],"stand_b":[777,1947,148,74,-111,502,224,112]},"pv":{"wave_0":[-46,274],"thumb_0":[76,336],"party_0":[-44,368],"party_1":[70,378],"yawn_0":[-40,258],"yawn_1":[80,290]}};
 const base=o.base||'nyx/',root=o.root,bub=o.bub,calma=!!o.calma;
 const K=132/640;                       // px de tela por px do desenho
 const CW=264,CH=236,PAD=16;            // tamanho do canvas e folga embaixo dos pés
@@ -16,27 +16,27 @@ vela.innerHTML='<u></u><u></u><u></u>';eu.innerHTML=BATH+'<i class="flor"></i>';
 root.appendChild(box);const fxs=el('n3fx',root),chuva=el('n3chuva');document.body.appendChild(chuva);
 if(o.bat)o.bat.innerHTML='<div class="nb">'+BATH+'</div>';
 
-/* ---------- poses: n = altura do pescoço; j = braços [centro x,y, raio, pivô x,y] ---------- */
-const P={stand:{n:400},standc:{n:400},sleepy:{n:395},happy:{n:405},laugh:{n:405},love:{n:395},think:{n:395},worry:{n:400},shock:{n:400},angry:{n:385},wallet:{n:390},
- cry:{n:395,j:[[-72,395,55,-66,330],[72,395,55,66,330]]},
- wave:{n:390,j:[[-83,345,82,-70,255]]},party:{n:400,j:[[-128,445,122,-52,372],[132,452,126,62,372]]},thumb:{n:395,j:[[122,384,78,78,318]]},
- sit:{n:292,s:1},look:{n:292,s:1},phone:{n:335,s:1},juice:{n:318,s:1},coins:{n:288,s:1,j:[[-50,182,66,-66,252]]},
- hug:{n:300,s:1,j:[[64,215,100,64,140]]},yawn:{n:290,s:1,j:[[-140,312,100,-60,262],[126,380,100,62,282]]},sleep:{n:120,l:1}};
+/* ---------- poses: n = altura do queixo (daí para cima a cabeça gira inteira, sem deformar);
+   m = braços recortados em peça própria, giram rígidos no pivô do atlas; j = trecho que balança [centro x,y, raio, pivô x,y] ---------- */
+const P={stand:{n:397},standc:{n:397},sleepy:{n:380},happy:{n:401},laugh:{n:397},love:{n:388},think:{n:396},worry:{n:387},shock:{n:389},angry:{n:384},wallet:{n:376},
+ cry:{n:380},wave:{n:364,m:1},party:{n:395,m:2},thumb:{n:388,m:1},
+ sit:{n:292,s:1},look:{n:300,s:1},phone:{n:334,s:1},juice:{n:326,s:1},coins:{n:277,s:1,j:[[-50,182,66,-66,252]]},
+ hug:{n:250,s:1,j:[[64,186,58,64,130]]},yawn:{n:283,s:1,m:2},sleep:{n:120,l:1}};
 const st={pose:'sit',x:-1,y:0,rot:0,sq:1,sqv:0,sqt:1,flip:1,head:0,nod:0,j:[0,0],dx:0,V:0,Vv:0,fecha:0,T:0,br:1};
 
 /* ---------- WebGL ---------- */
 let gl,prog,U={},tex,pronto=false,falhou=false,dpr=1;const N=22;let nIdx=0;
 const VS=`attribute vec2 a;uniform vec4 uv,rc;uniform vec2 at,res,pos;uniform vec4 j0,j1;uniform vec4 pv;uniform vec2 ja;
-uniform float n,hd,nod,T,V,br,sit,lie,sx,sy,rot,k;varying vec2 t;
+uniform float n,mem,hd,nod,T,V,br,sit,lie,sx,sy,rot,k;varying vec2 t;
 vec2 giro(vec2 p,vec2 c,float g){float s=sin(g),q=cos(g);p-=c;return vec2(p.x*q-p.y*s,p.x*s+p.y*q)+c;}
 void main(){t=(uv.xy+a*uv.zw)/at;vec2 p=vec2(rc.x+a.x*rc.z,rc.y-a.y*rc.w),o=p;
  if(j0.z>0.)p=giro(p,pv.xy,ja.x*(1.-smoothstep(.5,1.,distance(o,j0.xy)/j0.z)));
  if(j1.z>0.)p=giro(p,pv.zw,ja.y*(1.-smoothstep(.5,1.,distance(o,j1.xy)/j1.z)));
- float h=smoothstep(n-45.,n+55.,o.y)*(1.-lie);p=giro(p,vec2(0.,n),hd*h);p.y+=nod*h;
- float lado=smoothstep(62.,240.,abs(o.x)),baixo=1.-smoothstep(n-120.,n+230.,o.y),chao=mix(1.,smoothstep(12.,170.,o.y),max(sit,lie));
+ float h=smoothstep(n-58.,n-8.,o.y)*(1.-lie)*(1.-mem);p=giro(p,vec2(0.,n-30.),hd*h);p.y+=nod*h;
+ float lado=(1.-mem)*smoothstep(92.,250.,abs(o.x)),baixo=1.-smoothstep(n-120.,n+230.,o.y),chao=mix(1.,smoothstep(12.,170.,o.y),max(sit,lie));
  float w=lado*mix(.25,1.,baixo)*chao*(1.-lie*.8);
  p.x+=w*(V+7.*sin(T*1.7+o.y*.013+sign(o.x)*.6)+2.5*sin(T*3.1+o.y*.03));p.y+=w*(3.*sin(T*1.7+o.x*.012)-abs(V)*.12);
- float b=br*(sin(T*2.1)*.5+.5);p.y+=b*mix(5.,11.,lie)*smoothstep(0.,n,o.y);p.x*=1.+b*.008*(1.-h);
+ float b=br*(sin(T*2.1)*.5+.5);p.y+=b*mix(5.,11.,lie)*smoothstep(0.,n-58.,o.y);p.x*=1.+b*.008*(1.-h)*(1.-mem);
  p*=vec2(sx,sy);p=giro(p,vec2(0.),rot);
  vec2 c=(p*k+pos)/res*2.-1.;gl_Position=vec4(c,0.,1.);}`;
 const FS=`precision mediump float;varying vec2 t;uniform sampler2D s;void main(){gl_FragColor=texture2D(s,t);}`;
@@ -44,7 +44,7 @@ function iniciaGL(){
  gl=cv.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:true});if(!gl){falhou=true;return}
  const sh=(ty,src)=>{const s=gl.createShader(ty);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(gl.getShaderInfoLog(s));return s};
  prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
- for(const u of['uv','rc','at','res','pos','j0','j1','pv','ja','n','hd','nod','T','V','br','sit','lie','sx','sy','rot','k'])U[u]=gl.getUniformLocation(prog,u);
+ for(const u of['uv','rc','at','res','pos','j0','j1','pv','ja','n','mem','hd','nod','T','V','br','sit','lie','sx','sy','rot','k'])U[u]=gl.getUniformLocation(prog,u);
  const v=[],ix=[];for(let y=0;y<=N;y++)for(let x=0;x<=N;x++)v.push(x/N,y/N);
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*(N+1)+x;ix.push(i,i+1,i+N+1,i+1,i+N+2,i+N+1)}nIdx=ix.length;
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);
@@ -66,9 +66,10 @@ function desenha(){
  gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform2f(U.res,CW,CH);gl.uniform1f(U.k,K);
  gl.uniform2f(U.pos,CW/2+st.dx,PAD+st.y);
  const J=(u,a)=>a?gl.uniform4f(u,a[0],a[1],a[2],0):gl.uniform4f(u,0,0,0,0);J(U.j0,j[0]);J(U.j1,j[1]);
- gl.uniform4f(U.pv,j[0]?j[0][3]:0,j[0]?j[0][4]:0,j[1]?j[1][3]:0,j[1]?j[1][4]:0);gl.uniform2f(U.ja,st.j[0],st.j[1]);
+ gl.uniform4f(U.pv,j[0]?j[0][3]:0,j[0]?j[0][4]:0,j[1]?j[1][3]:0,j[1]?j[1][4]:0);gl.uniform2f(U.ja,j[0]?st.j[0]:0,j[1]?st.j[1]:0);gl.uniform1f(U.mem,0);
  for(const[u,v]of[['n',p.n],['hd',st.head],['nod',st.nod],['T',st.T],['V',st.V],['br',st.br],['sit',p.s?1:0],['lie',p.l?1:0],['sx',sx*st.flip],['sy',sy],['rot',st.rot]])gl.uniform1f(U[u],v);
- quad(ATLAS.f[st.pose]);if(st.fecha&&ATLAS.f[st.pose+'_b'])quad(ATLAS.f[st.pose+'_b']);}
+ quad(ATLAS.f[st.pose]);if(st.fecha&&ATLAS.f[st.pose+'_b'])quad(ATLAS.f[st.pose+'_b']);
+ for(let i=0;i<(p.m||0);i++){const v=ATLAS.pv[st.pose+'_'+i];gl.uniform1f(U.mem,1);gl.uniform4f(U.j0,v[0],v[1],1e5,0);gl.uniform4f(U.j1,0,0,0,0);gl.uniform4f(U.pv,v[0],v[1],0,0);gl.uniform2f(U.ja,st.j[i],0);quad(ATLAS.f[st.pose+'_'+i])}}
 function quad(f){gl.uniform4f(U.uv,f[0],f[1],f[2],f[3]);gl.uniform4f(U.rc,f[4],f[5],f[6],f[7]);gl.drawElements(gl.TRIANGLES,nIdx,gl.UNSIGNED_SHORT,0)}
 
 /* ---------- movimento contínuo de cada pose (t = segundos desde que entrou nela) ---------- */
@@ -83,10 +84,10 @@ const MOV={
  laugh:t=>({y:Math.abs(S(t*9))*3.5,head:.05*S(t*4.5),nod:5*S(t*18),sq:1+.018*S(t*18)}),
  love:t=>({rot:.05*S(t*3.2),head:.06*S(t*3.2+.5),y:2+2*S(t*6.4)}),
  party:t=>({y:pulo(t,2.2,20),j:[-.2*S(t*13.8),.2*S(t*13.8)],head:.05*S(t*6.9),rot:.03*S(t*6.9),sq:1+.05*S(t*13.8-1.2)}),
- wave:t=>({j:[.3*S(t*9)],head:.045*S(t*3),rot:.014*S(t*3)}),
+ wave:t=>({j:[.27*S(t*9)],head:.035*S(t*2.4),rot:.014*S(t*3)}),
  thumb:t=>({j:[.16*S(t*7)*Math.exp(-t*.7)+.03*S(t*3)],head:.04*S(t*2.4),y:t<.45?pulo(t,2.2,10):0}),
  worry:t=>({head:.025*S(t*2.2),dx:.35*S(t*31)*(S(t*.9)>.2?1:0),nod:-3+2*S(t*1.6)}),
- cry:t=>({nod:4*S(t*11),j:[.12*S(t*11),-.12*S(t*11+.6)],head:.03*S(t*5.5),sq:1+.012*S(t*11)}),
+ cry:t=>({nod:5*S(t*11),head:.03*S(t*5.5),sq:1+.012*S(t*11)}),
  angry:t=>({dx:t<1.1?1.3*S(t*46)*(1-t/1.1):0,head:.03*S(t*3.4),y:pulo(t*.9,1.1,(t*.99)%3<1?6:0),nod:-2}),
  shock:t=>({y:t<.42?4*(t/.42)*(1-t/.42)*22:0,dx:t>.42?.5*S(t*40)*Math.exp(-(t-.42)*1.4):0,head:.02*S(t*2),sq:t<.42?1.05:1}),
  wallet:t=>({head:.05*S(t*1.3)-.01,nod:-4+3*S(t*.9),rot:.01*S(t*1.3)}),
