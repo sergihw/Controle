@@ -33,6 +33,14 @@ const numero = n => String(+Number(n).toFixed(3)).replace('.', ',');
 const quantidade = i => numero(i.qtd) + ' ' + i.un;
 const mostraQtd = i => i.qtd !== 1 || i.un !== 'un';
 const dinheiro = c => M.fmt(Math.round(c));
+const so = c => dinheiro(c).replace(/^R\$\s*/, '');
+/* Valor dos cartões: o R$ fica menor que o número. */
+function valorGrande(n, c) {
+  const t = so(c);
+  n.classList.toggle('longo', t.length > 7);
+  n.replaceChildren(el('small', null, 'R$ '), t);
+  return n;
+}
 const campoPreco = c => c == null ? '' : dinheiro(c).replace(/[^\d,]/g, '');
 const lerQtd = t => { t = t.trim(); return /^\d+([.,]\d+)?$/.test(t) ? +(+t.replace(',', '.')).toFixed(3) : 0; };
 /* Vazio vale null; texto que não é preço vale undefined. */
@@ -55,8 +63,173 @@ addEventListener('click', e => {
   if (performance.now() < surdoAte && !e.target.closest('.engrenagem,[type=submit]')) { e.preventDefault(); e.stopPropagation(); }
 }, true);
 
+/* ---------- movimento ---------- */
+/* Só acompanha: o dado já foi gravado quando algo aqui começa.
+   Mexe apenas em transform e opacity. A medida de partida é a posição que está na tela naquele instante,
+   então um toque no meio do movimento continua de onde ele está. */
+const Movimento = (() => {
+const SAI = 'cubic-bezier(.16,1,.3,1)', calmo = matchMedia('(prefers-reduced-motion: reduce)');
+const naTela = r => r.bottom > 0 && r.top < innerHeight && r.height > 0;
+const anima = (n, quadros, ms = 300) => n.animate(quadros, { duration: ms, easing: SAI });
+const surge = (n, y = 10, ms = 240) => anima(n, calmo.matches ? { opacity: [0, 1] } : { opacity: [0, 1], transform: [`translateY(${y}px)`, 'none'] }, calmo.matches ? 120 : ms);
+const cartao = () => [...document.querySelectorAll('#carrinho,#tela-compra .total-feita')].find(n => n.getClientRects().length);
+
+let chaveAtual = null, tocada = null, vezCartao = 0;
+/* De onde a lista vai se abrir. */
+addEventListener('click', e => {
+  const l = e.target.closest?.('.linha');
+  tocada = l && { r: l.getBoundingClientRect(), t: performance.now() };
+}, true);
+
+function pecas() {
+  const m = new Map();
+  for (const n of document.querySelectorAll('#lista [data-id],#produtos [data-id],#minhas-listas [data-id],#lista h2')) {
+    m.set(n.dataset.id ? 'i' + n.dataset.id : 'h' + n.textContent, n);
+  }
+  return m;
+}
+const marcada = n => n.querySelector('[role=checkbox]')?.getAttribute('aria-checked') === 'true';
+
+/* Antes de redesenhar: onde está cada peça. */
+function antes() {
+  const m = new Map();
+  for (const [k, n] of pecas()) m.set(k, { n, r: n.getBoundingClientRect(), marcada: marcada(n) });
+  return { m, cartao: cartao()?.getBoundingClientRect() };
+}
+/* Depois de redesenhar. `chave` diz em que tela e em qual lista se está. */
+function depois(foto, chave) {
+  const anterior = chaveAtual;
+  chaveAtual = chave;
+  if (anterior === null) return;
+  if (anterior !== chave) { trocarTela(foto, anterior.slice(anterior.indexOf('|') + 1)); return; }
+  const agora = pecas();
+  if (calmo.matches) { for (const [k, n] of agora) if (!foto.m.has(k)) surge(n); return; }
+  let fantasmas = 0;
+  /* Mede tudo antes de animar, para não recalcular a página a cada linha. */
+  const medidas = [...agora].map(([k, n]) => [k, n, n.getBoundingClientRect()]);
+  for (const [k, n, r] of medidas) {
+    const era = foto.m.get(k);
+    if (!era) { if (naTela(r)) surge(n); continue; }
+    const dy = era.r.top - r.top, mudou = era.marcada !== marcada(n);
+    if (Math.abs(dy) > 0.5 && (naTela(era.r) || naTela(r))) {
+      if (mudou) n.classList.add('andando');
+      const a = anima(n, { transform: [`translateY(${dy}px)`, 'none'] }, 320);
+      if (mudou) a.onfinish = () => n.classList.remove('andando');
+    }
+    if (mudou) marcar(n, !era.marcada);
+  }
+  for (const [k, { n, r }] of foto.m) if (k[0] === 'i' && !agora.has(k) && naTela(r) && fantasmas++ < 8) sumir(n, r);
+}
+/* O visto aparece da esquerda para a direita, como traçado, e o risco corre pelo nome. */
+function marcar(n, pos) {
+  const caixa = n.querySelector('.caixa'), visto = n.querySelector('.visto'), nome = n.querySelector('.nome');
+  if (!pos) { anima(caixa, { opacity: [0.35, 1] }, 160); return; }
+  anima(caixa, { transform: ['scale(.86)', 'scale(1.05)', 'none'] }, 260);
+  if (visto) {
+    anima(visto, { transform: ['translateX(-100%)', 'none'] }, 260);
+    anima(visto.firstChild, { transform: ['translateX(100%)', 'none'] }, 260);
+  }
+  if (n.classList.contains('pego') && nome.getClientRects().length === 1) {
+    n.classList.add('riscando');
+    nome.animate({ transform: ['scaleX(0)', 'none'] }, { duration: 260, easing: SAI, pseudoElement: '::after' }).onfinish = () => n.classList.remove('riscando');
+  }
+}
+/* O que saiu da lista esmaece no lugar, enquanto os vizinhos se ajeitam. */
+function sumir(n, r) {
+  const f = n.cloneNode(true);
+  for (const x of [f, ...f.querySelectorAll('*')]) for (const a of ['id', 'data-id', 'data-foco', 'role', 'aria-checked']) x.removeAttribute(a);
+  f.classList.add('fantasma');
+  f.setAttribute('aria-hidden', 'true');
+  f.inert = true;
+  Object.assign(f.style, { top: r.top + 'px', left: r.left + 'px', width: r.width + 'px', height: r.height + 'px' });
+  document.body.append(f);
+  const fim = () => f.remove();
+  anima(f, { opacity: [1, 0], transform: ['none', 'scale(.98)'] }, 180).onfinish = fim;
+  setTimeout(fim, 400);
+}
+/* A linha tocada vira o cartão do topo; na volta, o cartão retorna para a linha da mesma lista. */
+function trocarTela(foto, idAnterior) {
+  const c = cartao(), vizinhos = [], inicio = document.getElementById('tela-inicio');
+  let alvo = null, de = null;
+  if (c) {
+    alvo = c;
+    if (foto.cartao) de = foto.cartao; else if (tocada && performance.now() - tocada.t < 900) de = tocada.r;
+  } else if (!inicio.hidden && foto.cartao) {
+    alvo = [...inicio.querySelectorAll('[data-id]')].find(n => n.dataset.id === idAnterior) || null;
+    de = foto.cartao;
+  }
+  tocada = null;
+  for (const n of document.querySelectorAll('#titulo,#lista>*,#lista-vazia,#abrir-comparar,#produtos,#sem-produtos,#sem-listas,#tela-compra>*,#minhas-listas h2,#minhas-listas .linha')) {
+    if (n !== alvo && naTela(n.getBoundingClientRect())) vizinhos.push(n);
+  }
+  vizinhos.forEach(n => surge(n, 8, 260));
+  if (!alvo) return;
+  if (!de || calmo.matches) { surge(alvo); return; }
+  const dy = de.top - alvo.getBoundingClientRect().top, vez = ++vezCartao;
+  alvo.classList.add('voando');
+  anima(alvo, { transform: [`translateY(${dy}px)`, 'none'] }, 320).onfinish = () => { if (vez === vezCartao) alvo.classList.remove('voando'); };
+}
+
+/* A estimativa anda do valor que está à vista até o novo. */
+const contas = new WeakMap();
+function parar(c) { cancelAnimationFrame(c.quadro); clearTimeout(c.fim); }
+function contar(n, alvo, escreve) {
+  const c = contas.get(n), de = c?.visto;
+  if (c) parar(c);
+  const novo = { visto: alvo, quadro: 0, fim: 0 };
+  contas.set(n, novo);
+  if (de == null || de === alvo || calmo.matches || document.hidden) { escreve(alvo); return; }
+  const t0 = performance.now(), passo = t => {
+    const p = Math.min(1, Math.max(0, (t - t0) / 320));
+    novo.visto = p < 1 ? Math.round(de + (alvo - de) * (1 - (1 - p) ** 4)) : alvo;
+    escreve(novo.visto);
+    if (p < 1) novo.quadro = requestAnimationFrame(passo);
+  };
+  novo.visto = de;
+  escreve(de);
+  novo.quadro = requestAnimationFrame(passo);
+  /* Garantia: mesmo sem quadros de animação, o valor certo aparece. */
+  novo.fim = setTimeout(() => { parar(novo); novo.visto = alvo; escreve(alvo); }, 380);
+}
+const esquecer = n => { const c = contas.get(n); if (c) { parar(c); contas.delete(n); } };
+
+/* Puxar o cabeçalho do painel para baixo fecha. Com algo digitado ele resiste e volta: nada se perde. */
+for (const d of document.querySelectorAll('dialog')) {
+  const p = d.querySelector('.painel'), h = p.querySelector('header');
+  let y0 = null, y = 0, ultimo = 0, t = 0, vel = 0;
+  h.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1 || e.target.closest('button')) return;
+    y0 = ultimo = e.touches[0].clientY; y = vel = 0; t = e.timeStamp;
+  }, { passive: true });
+  h.addEventListener('touchmove', e => {
+    if (y0 === null) return;
+    e.preventDefault();
+    const agora = e.touches[0].clientY, bruto = Math.max(0, agora - y0);
+    vel = (agora - ultimo) / Math.max(1, e.timeStamp - t); ultimo = agora; t = e.timeStamp;
+    y = d.dataset.mexeu ? bruto * 0.2 : bruto;
+    p.style.transform = `translateY(${y}px)`;
+  }, { passive: false });
+  const solta = e => {
+    if (y0 === null) return;
+    y0 = null;
+    const fecha = e.type === 'touchend' && !d.dataset.mexeu && (y > 90 || (y > 20 && vel > 0.5));
+    p.style.transform = '';
+    if (!fecha) { if (y) anima(p, { transform: [`translateY(${y}px)`, 'none'] }, 260); return; }
+    const altura = p.offsetHeight;
+    d.close();
+    if (!calmo.matches) anima(p, { transform: [`translateY(${y}px)`, `translateY(${altura}px)`] }, 240);
+  };
+  h.addEventListener('touchend', solta);
+  h.addEventListener('touchcancel', solta);
+}
+return { antes, depois, contar, esquecer };
+})();
+
 /* ---------- guardar e abrir ---------- */
-let estado = M.novoEstado();
+/* O escuro é o padrão. Até a v3, 'auto' era gravado sem ninguém escolher: sem a marca visual, vale o escuro.
+   Com a marca, 'auto' é escolha de quem usa. */
+const estadoNovo = () => ({ ...M.novoEstado(), cfg: { tema: 'escuro' } });
+let estado = estadoNovo();
 const campo = $('novo');
 const instalado = !/iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 
@@ -72,9 +245,14 @@ function abrir() {
     alerta('Este navegador não deixa guardar a lista. O que você escrever some ao fechar.');
     return false;
   }
-  estado = M.novoEstado();
+  estado = estadoNovo();
   if (bruto === null) return false;
-  try { estado = M.normalizar(JSON.parse(bruto), hoje()); return migra; } catch (e) {
+  try {
+    const lido = JSON.parse(bruto);
+    estado = M.normalizar(lido, hoje());
+    if (!lido.visual && estado.cfg.tema === 'auto') estado.cfg.tema = 'escuro';
+    return migra;
+  } catch (e) {
     try {
       localStorage.setItem(RECUPERAR, bruto);
       alerta('Não consegui abrir os dados salvos. Guardei uma cópia deles, que você pode copiar em Ajustes.');
@@ -86,7 +264,7 @@ function abrir() {
 let salvou = true;
 function salvar() {
   try {
-    localStorage.setItem(CHAVE, JSON.stringify(estado));
+    localStorage.setItem(CHAVE, JSON.stringify({ ...estado, visual: 4 }));
     if (!salvou) alerta('');
     salvou = true;
   } catch (e) {
@@ -177,18 +355,19 @@ $('ir-produtos').addEventListener('click', () => ir('produtos'));
 $('nova-compra').addEventListener('click', () => abrirNaTela(M.novaLista(estado, { id: novoId(), data: hoje() })));
 
 function linhaLista(l, valor, detalhe, abrirEla, copia) {
-  return el('li', { class: 'linha' }, el('button', { type: 'button', class: 'linha-lista', onclick: abrirEla },
-    el('span', null, nomeDe(l)), valor ? el('strong', null, dinheiro(valor)) : null, detalhe && el('small', null, detalhe)),
+  return el('li', { class: 'linha', 'data-id': l.id }, el('button', { type: 'button', class: 'linha-lista', onclick: abrirEla },
+    el('span', null, nomeDe(l)), valor ? (copia ? el('strong', null, dinheiro(valor)) : valorGrande(el('strong'), valor)) : null, detalhe && el('small', null, detalhe)),
     copia && el('button', { type: 'button', class: 'copia', 'aria-label': 'Copiar lista ' + nomeDe(l), onclick: () => copiarLista(l.id) }, icone('copiar')));
 }
 function desenharInicio() {
   const { abertas, feitas } = M.minhasListas(estado);
-  const grupo = (nome, linhas) => linhas.length > 0 && el('section', { class: 'corredor' }, el('h2', null, nome), el('ul', { class: 'grupo' }, ...linhas));
+  const grupo = (nome, linhas, classe = '') => linhas.length > 0 && el('section', { class: 'corredor' + classe }, el('h2', null, nome), el('ul', { class: 'grupo' }, ...linhas));
   const vazio = !abertas.length && !feitas.length;
   $('sem-listas').hidden = !vazio;
   $('dica-instalar').hidden = instalado || !vazio;
   $('minhas-listas').replaceChildren(...[
-    grupo('Em aberto', abertas.map(l => linhaLista(l, l.estimado, l.pegos > 0 && l.pegos + ' de ' + l.total, () => abrirNaTela(M.abrirLista(estado, l.id))))),
+    /* Pilha de cartões: a mais nova fica na frente, embaixo. */
+    grupo('Em aberto', [...abertas].reverse().map(l => linhaLista(l, l.estimado, l.pegos > 0 && l.pegos + ' de ' + l.total, () => abrirNaTela(M.abrirLista(estado, l.id)))), ' abertas'),
     grupo('Feitas', feitas.map(l => linhaLista(l, l.total, '', () => { ir('compra', l.id); ignorarToques(); }, true))),
   ].filter(Boolean));
 }
@@ -201,8 +380,8 @@ function copiarLista(idCompra) {
 /* ---------- compra feita ---------- */
 function desenharCompra(c) {
   $('tela-compra').replaceChildren(
-    el('p', { class: 'total-feita' }, el('span', null, c.mercado || 'Total'), c.total ? el('strong', null, dinheiro(c.total)) : null),
-    el('ul', { class: 'grupo feita' }, ...c.itens.map(i => el('li', null, el('span', null, i.nome + (mostraQtd(i) ? ', ' + quantidade(i) : '')), el('span', null, i.preco != null ? dinheiro(i.preco) : '')))),
+    el('p', { class: 'total-feita' }, el('span', null, c.mercado || 'Total'), c.total ? valorGrande(el('strong'), c.total) : null),
+    el('ul', { class: 'grupo feita' }, ...c.itens.map(i => el('li', null, el('span', null, i.nome, mostraQtd(i) && el('span', { class: 'qtd' }, quantidade(i))), el('span', null, i.preco != null ? so(i.preco) : '')))),
     el('button', { type: 'button', class: 'apagar', onclick: () => {
       const antes = agora();
       estado = M.apagarCompra(estado, c.id);
@@ -240,11 +419,11 @@ function linhaItem(i) {
   const falta = i.pego && i.preco == null && previsto == null;
   return el('li', { class: 'item' + (i.pego ? ' pego' : ''), 'data-id': i.id },
     el('button', { type: 'button', class: 'marca', role: 'checkbox', 'aria-checked': String(i.pego), 'data-foco': 'm' + i.id, onclick: () => mudarItem(M.alternar(estado, i.id)) },
-      el('span', { class: 'caixa' }, icone('ok')),
+      el('span', { class: 'caixa' }, el('span', { class: 'visto' }, icone('ok'))),
       el('span', null, el('span', { class: 'nome' }, i.nome), mostraQtd(i) && el('span', { class: 'qtd' }, quantidade(i)))),
     el('button', { type: 'button', class: 'preco' + (falta ? ' falta' : previsto != null ? ' previsto' : ''), 'data-foco': 'p' + i.id, onclick: () => abrirEdicao(i.id),
       'aria-label': (falta ? 'Pôr preço em ' : 'Editar ') + i.nome + (i.preco != null ? ', ' + dinheiro(i.preco) : previsto != null ? ', cerca de ' + dinheiro(previsto) : '') },
-      i.preco != null ? dinheiro(i.preco) : previsto != null ? dinheiro(previsto) : falta ? 'Pôr preço' : icone('lapis')));
+      i.preco != null ? so(i.preco) : previsto != null ? so(previsto) : falta ? 'Pôr preço' : icone('lapis')));
 }
 
 function marcar(p) {
@@ -255,11 +434,11 @@ function linhaProduto(p) {
   return el('li', { class: 'item', 'data-id': p.chave },
     estado.atual == null ? el('button', { type: 'button', class: 'marca so-nome', tabindex: '-1', 'aria-hidden': 'true', onclick: () => abrirProduto(p.chave) }, el('span', { class: 'nome' }, p.nome)) :
     el('button', { type: 'button', class: 'marca', role: 'checkbox', 'aria-checked': String(p.naLista), 'data-foco': 'm' + p.chave, onclick: () => marcar(p) },
-      el('span', { class: 'caixa' }, icone('ok')),
+      el('span', { class: 'caixa' }, el('span', { class: 'visto' }, icone('ok'))),
       el('span', { class: 'nome' }, p.nome)),
     el('button', { type: 'button', class: 'preco', 'data-foco': 'p' + p.chave, onclick: () => abrirProduto(p.chave),
       'aria-label': 'Editar ' + p.nome + (p.ultimoPreco != null ? ', ' + dinheiro(p.ultimoPreco) + ' ' + POR[p.un] : '') },
-      ...(p.ultimoPreco != null ? [dinheiro(p.ultimoPreco), p.un !== 'un' && el('small', null, POR[p.un])] : [icone('lapis')])));
+      ...(p.ultimoPreco != null ? [so(p.ultimoPreco), p.un !== 'un' && el('small', null, POR[p.un])] : [icone('lapis')])));
 }
 
 /* Valor dos itens já pegos: preço posto no item ou, sem ele, o da última compra. */
@@ -272,16 +451,13 @@ function carrinho() {
   return r;
 }
 
-const CORES = { claro: '#f2f6f2', escuro: '#0b130f' }, barras = [...document.querySelectorAll('meta[name=theme-color]')];
 function vestirTema() {
-  const { tema } = estado.cfg;
-  document.documentElement.dataset.tema = tema;
-  barras[0].content = CORES[tema] || CORES.claro;
-  barras[1].content = CORES[tema] || CORES.escuro;
+  document.documentElement.dataset.tema = estado.cfg.tema;
 }
 $('tema').addEventListener('change', e => mudar({ ...estado, cfg: { ...estado.cfg, tema: e.target.value } }));
 
 function desenhar(destaque) {
+  const foto = Movimento.antes();
   vestirTema();
   const l = aberta(), feita = tela === 'compra' ? estado.historico.find(c => c.id === compra) : null;
   if ((tela === 'lista' && !l) || (tela === 'compra' && !feita)) { tela = 'inicio'; compra = null; }
@@ -293,7 +469,7 @@ function desenhar(destaque) {
     : inicio ? 'Minhas listas' : feita ? nomeDe(feita) : 'Meus produtos');
   $('voltar').hidden = !naLista && !feita;
   $('nota-topo').hidden = !emProdutos || !tem;
-  $('tela-inicio').hidden = !inicio;
+  $('tela-inicio').hidden = $('nova-compra').hidden = !inicio;
   $('tela-lista').hidden = !naLista;
   $('tela-compra').hidden = !feita;
   $('tela-produtos').hidden = !emProdutos || !tem;
@@ -316,7 +492,8 @@ function desenhar(destaque) {
   $('lista-vazia').hidden = !tem || r.total > 0;
   $('carrinho').hidden = r.total === 0;
   $('abrir-finalizar').hidden = r.pegos === 0;
-  $('valor').textContent = r.semEstimativa === r.total ? 'Sem valores' : dinheiro(r.estimado);
+  if (naLista && r.semEstimativa < r.total) Movimento.contar($('valor'), r.estimado, c => valorGrande($('valor'), c));
+  else { Movimento.esquecer($('valor')); $('valor').className = 'longo'; $('valor').textContent = 'Sem valores'; }
   $('sem-preco').textContent = r.semEstimativa ? plural(r.semEstimativa, 'item', 'itens') + ' sem preço' : '';
   $('contagem').textContent = r.pegos + ' de ' + r.total;
 
@@ -330,6 +507,7 @@ function desenhar(destaque) {
     alvos.forEach(n => n.classList.add('novo'));
     alvos[0]?.scrollIntoView({ block: 'nearest' });
   }
+  Movimento.depois(foto, tela + '|' + (l?.id ?? feita?.id ?? ''));
 }
 
 function desenharProdutos() {
@@ -337,7 +515,7 @@ function desenharProdutos() {
   const texto = arruma($('busca').value);
   $('produtos').replaceChildren(...(achados.length ? [el('ul', { class: 'grupo' }, ...achados.map(linhaProduto))]
     : texto ? [el('p', { class: 'nada' }, 'Nenhum produto com “' + texto + '”.'),
-      el('button', { type: 'button', class: 'verde largo', onclick: () => abrirProduto(null, texto) }, 'Criar esse produto')] : []));
+      el('button', { type: 'button', class: 'principal largo', onclick: () => abrirProduto(null, texto) }, 'Criar esse produto')] : []));
 }
 $('busca').addEventListener('input', () => { desenharProdutos(); scrollTo(0, 0); });
 $('buscar').addEventListener('submit', e => { e.preventDefault(); $('busca').blur(); });

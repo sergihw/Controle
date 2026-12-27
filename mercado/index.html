@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-tema="escuro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -10,13 +10,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mercado">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f6f2">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b130f">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#0b0b0c">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b0c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="estilo.css?v=3">
+<link rel="stylesheet" href="estilo.css?v=4">
 </head>
 <body>
 <svg width="0" height="0" class="simbolos" aria-hidden="true">
@@ -30,7 +30,7 @@
   <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-lapis" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z"/><path d="M14 6.5l3.5 3.5"/></symbol>
   <symbol id="i-lista" viewBox="0 0 24 24"><path d="M4 6.5l1.5 1.5L8 5M4 16.5L5.5 18 8 15M12 7h8M12 17h8"/></symbol>
-  <symbol id="i-produtos" viewBox="0 0 24 24"><path d="M4 10h16l-1.5 10h-13zM8 10l2.5-6M16 10l-2.5-6"/></symbol>
+  <symbol id="i-produtos" viewBox="0 0 24 24"><path d="M6 8.5h12l1 11.5H5zM8.7 11V7a3.3 3.3 0 0 1 6.6 0v4"/></symbol>
   <symbol id="i-nota" viewBox="0 0 24 24"><path d="M6 3l2 1.5L10 3l2 1.5L14 3l2 1.5L18 3v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/><path d="M9.5 9h5M9.5 13h5"/></symbol>
 </svg>
 
@@ -49,7 +49,6 @@
     <section class="vazio" id="sem-listas" hidden>
       <h2>O que está faltando em casa?</h2>
     </section>
-    <button type="button" class="verde largo" id="nova-compra">Nova compra</button>
     <div id="minhas-listas"></div>
     <p class="dica" id="dica-instalar" hidden>Para usar como aplicativo: Compartilhar, “Adicionar à Tela de Início”. Faça isso antes de começar.</p>
   </div>
@@ -59,13 +58,13 @@
   <div id="tela-lista">
     <section class="carrinho" id="carrinho" aria-label="Resumo da compra" hidden>
       <div><span>Estimativa</span><strong id="valor"></strong><small id="sem-preco"></small><small id="contagem"></small></div>
-      <button type="button" class="amarelo" id="abrir-finalizar" hidden>Finalizar</button>
+      <button type="button" class="principal" id="abrir-finalizar" hidden>Finalizar</button>
     </section>
     <div id="lista"></div>
     <button type="button" class="largo comparar" id="abrir-comparar" hidden>Comparar mercados</button>
     <section class="vazio" id="lista-vazia" hidden>
       <h2>Marque o que precisa comprar</h2>
-      <button type="button" class="verde largo" id="ir-produtos">Abrir meus produtos</button>
+      <button type="button" class="principal largo" id="ir-produtos">Abrir meus produtos</button>
     </section>
   </div>
 
@@ -75,13 +74,14 @@
 
   <section class="vazio" id="sem-produtos" hidden>
     <h2>Crie seu primeiro produto</h2>
-    <button type="button" class="verde largo" data-criar>Criar produto</button>
+    <button type="button" class="principal largo" data-criar>Criar produto</button>
     <button type="button" class="largo abre-nota">Ler uma nota fiscal</button>
   </section>
   <noscript><p class="alerta">Este aplicativo precisa do JavaScript ligado.</p></noscript>
 </main>
 
 <div class="doca" id="doca">
+  <button type="button" class="principal largo" id="nova-compra">Nova compra</button>
   <div class="fichas" id="fichas" role="group" aria-label="Sugestões" hidden></div>
   <form class="adicionar" id="adicionar" novalidate autocomplete="off">
     <input id="novo" type="text" aria-label="Pôr na lista" placeholder="Pôr na lista: leite 2, pão" enterkeyhint="enter" autocapitalize="sentences" autocomplete="off">
@@ -90,7 +90,7 @@
   <form class="adicionar" id="buscar" role="search" novalidate autocomplete="off" hidden>
     <input id="busca" type="search" aria-label="Buscar produto" placeholder="Buscar produto" enterkeyhint="search" autocapitalize="none" autocomplete="off">
   </form>
-  <button type="button" class="verde largo" id="copiar-lista" hidden>Copiar lista</button>
+  <button type="button" class="principal largo" id="copiar-lista" hidden>Copiar lista</button>
   <div class="aviso" id="aviso" role="status"></div>
   <nav class="abas" id="abas" aria-label="Telas">
     <button type="button" id="aba-lista"><svg aria-hidden="true"><use href="#i-lista"/></svg><span id="nome-aba"></span></button>
@@ -118,7 +118,7 @@
       <button type="button" class="apagar" id="d-apagar">Apagar produto</button>
     </div>
     <footer><p class="erro" id="d-erro" role="alert"></p><p class="feito" id="d-feito" role="status"></p>
-      <div class="lado"><button type="button" class="largo" id="d-outro">Salvar e criar outro</button><button type="submit" class="verde largo">Salvar</button></div></footer>
+      <div class="lado"><button type="button" class="largo" id="d-outro">Salvar e criar outro</button><button type="submit" class="principal largo">Salvar</button></div></footer>
   </form>
 </dialog>
 
@@ -137,7 +137,7 @@
       <label class="campo">Corredor<select id="e-corredor"></select></label>
       <button type="button" class="apagar" id="e-apagar">Tirar da lista</button>
     </div>
-    <footer><p class="erro" id="e-erro" role="alert"></p><button type="submit" class="verde largo">Salvar</button></footer>
+    <footer><p class="erro" id="e-erro" role="alert"></p><button type="submit" class="principal largo">Salvar</button></footer>
   </form>
 </dialog>
 
@@ -150,7 +150,7 @@
       <label class="campo mercado">Mercado<input id="f-mercado" type="text" placeholder="opcional" autocapitalize="words" autocomplete="off"></label>
       <div class="fichas" id="f-mercado-usados" role="group" aria-label="Mercados já usados"></div>
     </div>
-    <footer><p class="erro" id="f-erro" role="alert"></p><button type="submit" class="amarelo largo">Finalizar compra</button></footer>
+    <footer><p class="erro" id="f-erro" role="alert"></p><button type="submit" class="principal largo">Finalizar compra</button></footer>
   </form>
 </dialog>
 
@@ -162,7 +162,7 @@
       <section class="bloco">
         <h3>Com uma foto</h3>
         <p>A foto não sai do seu iPhone.</p>
-        <button type="button" class="verde largo" id="n-foto">Tirar ou escolher foto</button>
+        <button type="button" class="principal largo" id="n-foto">Tirar ou escolher foto</button>
         <input type="file" accept="image/*" id="n-arquivo" hidden>
       </section>
       <section class="bloco">
@@ -188,7 +188,7 @@
       <label class="chave"><input type="checkbox" id="n-compra"><span>Registrar também como compra</span></label>
       <button type="button" class="apagar" id="n-recomecar">Descartar e ler outra nota</button>
     </div>
-    <footer id="n-pe" hidden><p class="erro" id="n-erro-revisao" role="alert"></p><p class="ajuda" id="n-difere" role="status"></p><p class="soma"><span id="n-conta"></span><strong id="n-soma"></strong></p><button type="button" class="verde largo" id="n-salvar">Salvar</button></footer>
+    <footer id="n-pe" hidden><p class="erro" id="n-erro-revisao" role="alert"></p><p class="ajuda" id="n-difere" role="status"></p><p class="soma"><span id="n-conta"></span><strong id="n-soma"></strong></p><button type="button" class="principal largo" id="n-salvar">Salvar</button></footer>
   </div>
 </dialog>
 
@@ -206,7 +206,7 @@
       <label class="campo"><input id="l-nome" type="text" aria-labelledby="t-lista" autocapitalize="sentences"></label>
       <button type="button" class="apagar" id="l-apagar">Apagar lista</button>
     </div>
-    <footer><button type="submit" class="verde largo">Salvar</button></footer>
+    <footer><button type="submit" class="principal largo">Salvar</button></footer>
   </form>
 </dialog>
 
@@ -230,7 +230,7 @@
       <section class="bloco">
         <h3>Backup</h3>
         <p>Seus dados ficam só neste aparelho. Guarde uma cópia nas Notas.</p>
-        <button type="button" class="verde largo" id="b-copiar">Copiar backup</button>
+        <button type="button" class="principal largo" id="b-copiar">Copiar backup</button>
         <p class="ajuda" id="b-estado" role="status"></p>
         <textarea id="b-texto" readonly rows="4" aria-label="Texto do backup" hidden></textarea>
         <button type="button" class="largo" id="b-recuperar" hidden>Copiar dados que não abriram</button>
@@ -242,15 +242,15 @@
         <p class="erro" id="r-erro" role="alert"></p>
         <div class="confirmar" id="r-confirmar" role="group" aria-labelledby="r-pergunta" hidden>
           <p id="r-pergunta" tabindex="-1"></p>
-          <div class="lado"><button type="button" id="r-nao">Cancelar</button><button type="button" class="verde" id="r-sim">Trocar pelos do backup</button></div>
+          <div class="lado"><button type="button" id="r-nao">Cancelar</button><button type="button" class="principal" id="r-sim">Trocar pelos do backup</button></div>
         </div>
       </section>
     </div>
   </div>
 </dialog>
 
-<script src="logica.js?v=3"></script>
-<script src="nota.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="logica.js?v=4"></script>
+<script src="nota.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
