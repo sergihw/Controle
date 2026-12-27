@@ -193,3 +193,17 @@ progress::-webkit-progress-value{background:var(--g)}
 .soma strong{font:800 20px var(--redonda);font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media(max-width:350px){.linha-nota .lado{gap:6px}.linha-nota .q{flex-basis:58px}.linha-nota .u{flex-basis:72px}.linha-nota .campo .com-prefixo input{padding-right:4px}}
+.comparar{margin-top:24px}
+.miolo .fichas{margin:-4px 0 4px;padding-bottom:12px}
+.miolo .fichas:empty{display:none}
+#d-mercados h3,#comparacao h3{font:700 17px/1.3 var(--redonda);margin:0 0 2px}
+.precos{list-style:none;margin:0 0 16px;padding:0}
+.precos li{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline;padding:9px 0;font-weight:600;overflow-wrap:anywhere}
+.precos li+li{border-top:1px solid var(--line)}
+.precos strong{font-variant-numeric:tabular-nums}
+.precos small{grid-column:1/-1;color:var(--mut);font-size:15px;font-weight:500}
+.precos .melhor{color:var(--g)}
+.mercado-linha{display:flex;gap:8px;margin-top:8px}
+.mercado-linha input{flex:1;min-height:48px;border:1.5px solid var(--borda);border-radius:14px;background:var(--panel);padding:0 14px;font-size:17px}
+.mercado-linha input:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 1px var(--g)}
+.mercado-linha button{color:var(--neg);background:none;padding:0 8px}

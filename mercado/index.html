@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="estilo.css?v=1">
+<link rel="stylesheet" href="estilo.css?v=2">
 </head>
 <body>
 <svg width="0" height="0" class="simbolos" aria-hidden="true">
@@ -49,6 +49,7 @@
       <button type="button" class="amarelo" id="abrir-finalizar" hidden>Finalizar</button>
     </section>
     <div id="lista"></div>
+    <button type="button" class="largo comparar" id="abrir-comparar" hidden>Comparar mercados</button>
     <section class="vazio" id="lista-vazia" hidden>
       <h2>O que está faltando em casa?</h2>
       <p>Abra seus produtos e marque o que precisa comprar.</p>
@@ -97,6 +98,7 @@
         <label class="campo estreito">Vendido por<select id="d-un"></select></label>
       </div>
       <label class="campo">Corredor<select id="d-corredor"></select></label>
+      <section id="d-mercados" hidden><h3>Preço por mercado</h3><ul class="precos"></ul></section>
       <label class="chave" id="d-linha-lista"><input type="checkbox" id="d-lista"><span>Pôr na lista de compras</span></label>
       <button type="button" class="apagar" id="d-apagar">Apagar produto</button>
     </div>
@@ -130,6 +132,8 @@
     <div class="miolo">
       <label class="campo grande">Total pago<span class="com-prefixo"><i aria-hidden="true">R$</i><input id="f-total" type="text" inputmode="decimal" placeholder="0,00" aria-describedby="f-resumo"></span></label>
       <p class="ajuda" id="f-resumo"></p>
+      <label class="campo mercado">Mercado<input id="f-mercado" type="text" placeholder="opcional" autocapitalize="words" autocomplete="off"></label>
+      <div class="fichas" id="f-mercado-usados" role="group" aria-label="Mercados já usados"></div>
     </div>
     <footer><p class="erro" id="f-erro" role="alert"></p><button type="submit" class="amarelo largo">Finalizar compra</button></footer>
   </form>
@@ -162,12 +166,21 @@
     <div class="miolo" id="n-revisar" hidden>
       <p class="ajuda">Confira com a nota: a leitura pode errar. Nada é gravado antes de Salvar.</p>
       <label class="campo">Data da compra<input type="date" id="n-data"></label>
+      <label class="campo mercado">Mercado<input id="n-mercado" type="text" placeholder="opcional" autocapitalize="words" autocomplete="off"></label>
+      <div class="fichas" id="n-mercado-usados" role="group" aria-label="Mercados já usados"></div>
       <div id="n-linhas"></div>
       <button type="button" class="largo" id="n-mais">Incluir um que faltou</button>
       <label class="chave"><input type="checkbox" id="n-compra"><span>Registrar também como compra<small>Deixe desmarcado se você já finalizou esta compra aqui.</small></span></label>
       <button type="button" class="apagar" id="n-recomecar">Descartar e ler outra nota</button>
     </div>
     <footer id="n-pe" hidden><p class="erro" id="n-erro-revisao" role="alert"></p><p class="soma"><span id="n-conta"></span><strong id="n-soma"></strong></p><button type="button" class="verde largo" id="n-salvar">Salvar</button></footer>
+  </div>
+</dialog>
+
+<dialog id="p-comparar" aria-labelledby="t-comparar">
+  <div class="painel">
+    <header><h2 id="t-comparar" tabindex="-1" autofocus>Comparar mercados</h2><button type="button" class="redondo" data-fechar aria-label="Fechar"><svg aria-hidden="true"><use href="#i-x"/></svg></button></header>
+    <div class="miolo" id="comparacao"></div>
   </div>
 </dialog>
 
@@ -189,6 +202,11 @@
           <label><input type="radio" name="tema" value="claro"><span>Claro</span></label>
           <label><input type="radio" name="tema" value="escuro"><span>Escuro</span></label>
         </div>
+      </section>
+      <section class="bloco" id="m-bloco" hidden>
+        <h3>Mercados</h3>
+        <div id="m-lista"></div>
+        <p class="ajuda" id="m-estado" role="status"></p>
       </section>
       <section class="bloco">
         <h3>Backup</h3>
@@ -212,8 +230,8 @@
   </div>
 </dialog>
 
-<script src="logica.js?v=1"></script>
-<script src="nota.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="logica.js?v=2"></script>
+<script src="nota.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

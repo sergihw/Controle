@@ -175,6 +175,7 @@ function desenhar(destaque) {
 
   $('lista').replaceChildren(...(naLista ? M.porCorredor(estado) : []).map(g => el('section', { class: 'corredor' },
     el('h2', null, g.corredor), el('ul', { class: 'grupo' }, ...g.itens.map(linhaItem)))));
+  $('abrir-comparar').hidden = comPrecoNaLista().length < 2;
   $('lista-vazia').hidden = !tem || r.total > 0;
   $('carrinho').hidden = r.total === 0;
   $('abrir-finalizar').hidden = r.pegos === 0;
@@ -286,6 +287,9 @@ function abrirProduto(chave, nome = '') {
   $('d-linha-lista').hidden = $('d-outro').hidden = !!produto;
   $('d-apagar').hidden = !produto;
   $('d-feito').textContent = '';
+  const precos = produto ? M.compararProduto(estado, chave) : [];
+  $('d-mercados').hidden = !precos.length;
+  $('d-mercados').querySelector('ul').replaceChildren(...precos.map(x => el('li', null, el('span', null, x.nome), el('strong', null, dinheiro(x.preco) + ' ' + POR[produto.un]), el('small', null, dataPorExtenso(x.data)))));
   preencherProduto(produto || { nome, un: 'un', corredor: M.adivinharCorredor(nome), ultimoPreco: null });
   abrirPainel($('p-produto'));
   if (!produto) $('d-nome').focus(); else $('d-preco').focus();
@@ -384,6 +388,83 @@ $('e-apagar').addEventListener('click', () => {
   avisar(editando.nome + ' saiu da lista', antes);
 });
 
+/* ---------- mercados ---------- */
+/* Os já usados entram com um toque, para o mesmo mercado não ganhar dois nomes. */
+function prepararMercado(id, valor) {
+  $(id).value = valor;
+  $(id + '-usados').replaceChildren(...M.mercados(estado).map(m => el('button', { type: 'button', onclick: () => {
+    $(id).value = m.nome;
+    $(id).dispatchEvent(new Event('input', { bubbles: true }));
+  } }, m.nome)));
+}
+const emLista = nomes => nomes.length < 2 ? nomes.join('') : nomes.slice(0, -1).join(', ') + ' e ' + nomes.at(-1);
+const comPrecoNaLista = () => M.compararLista(estado).filter(m => m.comPreco);
+
+/* Só vale dizer qual é mais barato somando os MESMOS itens. Entre os grupos de mercados possíveis,
+   fica o que junta mais itens em comum com mais mercados. */
+function mesmaCesta(lista) {
+  const top = lista.slice(0, 8);
+  let melhor = null;
+  for (let g = 3; g < 1 << top.length; g++) {
+    const grupo = top.filter((_, i) => g & 1 << i);
+    if (grupo.length < 2) continue;
+    const ids = grupo.map(m => new Set(m.itens.map(i => i.id))).reduce((a, b) => new Set([...a].filter(x => b.has(x))));
+    const pontos = ids.size * (grupo.length - 1);
+    if (pontos > (melhor?.pontos || 0)) melhor = { pontos, ids, grupo };
+  }
+  if (!melhor) return null;
+  const somas = melhor.grupo.map(m => ({ nome: m.nome, soma: m.itens.reduce((s, i) => s + (melhor.ids.has(i.id) ? i.preco : 0), 0) })).sort((a, b) => a.soma - b.soma);
+  return { n: melhor.ids.size, somas };
+}
+$('abrir-comparar').addEventListener('click', () => {
+  const lista = comPrecoNaLista(), c = mesmaCesta(lista), partes = [];
+  if (c) {
+    const menor = c.somas[0].soma, baratos = c.somas.filter(m => m.soma === menor);
+    partes.push(el('h3', null, baratos.length === c.somas.length ? 'Dá o mesmo valor' : 'Mais barato: ' + emLista(baratos.map(m => m.nome))),
+      el('p', { class: 'ajuda' }, (c.n === 1 ? 'Comparando o único item' : 'Comparando os mesmos ' + c.n + ' itens') + ' com preço em ' + emLista(c.somas.map(m => m.nome)) + '.'),
+      el('ul', { class: 'precos' }, ...c.somas.map(m => el('li', { class: m.soma === menor && baratos.length < c.somas.length && 'melhor' }, el('span', null, m.nome), el('strong', null, dinheiro(m.soma))))));
+  } else partes.push(el('p', { class: 'ajuda' }, 'Ainda não dá para dizer qual é mais barato: nenhum item da lista tem preço em dois mercados.'));
+  /* Se todos já entraram acima com tudo o que têm, repetir os números não ajuda. */
+  if (!c || c.somas.length < lista.length || lista.some(m => m.comPreco > c.n || m.comPreco < m.total)) partes.push(
+    el('h3', null, 'O que tem preço em cada um'),
+    el('ul', { class: 'precos' }, ...lista.map(m => el('li', null, el('span', null, m.nome), el('strong', null, dinheiro(m.estimado)), el('small', null, 'preço de ' + m.comPreco + ' de ' + plural(m.total, 'item', 'itens'))))));
+  $('comparacao').replaceChildren(...partes);
+  abrirPainel($('p-comparar'));
+});
+
+function desenharMercados(aviso = '') {
+  const lista = M.mercados(estado);
+  $('m-bloco').hidden = !lista.length && !aviso;
+  $('m-estado').textContent = aviso;
+  $('m-lista').replaceChildren(...lista.map(m => {
+    const nome = el('input', { type: 'text', 'aria-label': 'Nome do mercado', autocomplete: 'off', onkeydown: e => { if (e.key === 'Enter') nome.blur(); } });
+    nome.value = m.nome;
+    nome.addEventListener('change', () => {
+      const texto = arruma(nome.value);
+      if (!M.chave(texto) || texto === m.nome) { nome.value = m.nome; return; }
+      try { mudar(M.renomearMercado(estado, m.chave, texto)); } catch (e) {
+        nome.value = m.nome;
+        $('m-estado').textContent = 'Você já tem um mercado chamado ' + texto + '.';
+        return;
+      }
+      if (M.chave(revisao?.mercado || '') === m.chave) revisao.mercado = texto;
+      desenharMercados('Nome trocado.');
+    });
+    const apagar = el('button', { type: 'button', 'aria-label': 'Apagar ' + m.nome, onclick: () => {
+      if (!apagar.dataset.certeza) {
+        apagar.dataset.certeza = '1';
+        apagar.textContent = 'Confirmar';
+        apagar.setAttribute('aria-label', 'Confirmar: apagar ' + m.nome);
+        $('m-estado').textContent = 'Os preços guardados de ' + m.nome + ' serão apagados. As compras continuam no histórico.';
+        return;
+      }
+      mudar(M.removerMercado(estado, m.chave));
+      desenharMercados(m.nome + ' foi apagado.');
+    } }, 'Apagar');
+    return el('div', { class: 'mercado-linha' }, nome, apagar);
+  }));
+}
+
 /* ---------- finalizar ---------- */
 $('abrir-finalizar').addEventListener('click', () => {
   const r = M.resumo(estado), c = carrinho(), sobra = r.total - r.pegos;
@@ -394,6 +475,7 @@ $('abrir-finalizar').addEventListener('click', () => {
     c.sem && c.sem + ' sem valor.',
     (c.previstos || c.sem) && 'Confira o total na nota.',
     sobra && (sobra === 1 ? 'O que falta continua na lista.' : 'Os ' + sobra + ' que faltam continuam na lista.')].filter(Boolean).join(' ');
+  prepararMercado('f-mercado', '');
   abrirPainel($('p-finalizar'));
 });
 $('f-finalizar').addEventListener('submit', e => {
@@ -402,7 +484,7 @@ $('f-finalizar').addEventListener('submit', e => {
   if (total === undefined) { $('f-erro').textContent = 'Não entendi o total. Escreva como 123,45.'; $('f-total').focus(); return; }
   const antes = estado;
   $('p-finalizar').close();
-  mudar(M.finalizar(estado, { data: hoje(), total: total ?? 0, id: novoId() }));
+  mudar(M.finalizar(estado, { data: hoje(), total: total ?? 0, mercado: arruma($('f-mercado').value), id: novoId() }));
   avisar(total ? 'Compra de ' + dinheiro(total) + ' guardada' : 'Compra guardada', antes);
   scrollTo(0, 0);
 });
@@ -411,7 +493,7 @@ $('f-finalizar').addEventListener('submit', e => {
 $('abrir-historico').addEventListener('click', () => {
   const compras = estado.historico.map((c, n) => ({ c, n })).sort((a, b) => a.c.data < b.c.data ? 1 : a.c.data > b.c.data ? -1 : b.n - a.n);
   $('compras').replaceChildren(...(compras.length ? compras.map(({ c }) => el('details', { class: 'compra' },
-    el('summary', null, el('span', null, dataPorExtenso(c.data)), el('strong', null, c.total ? dinheiro(c.total) : 'Sem valor'), el('small', null, plural(c.itens.length, 'item', 'itens'))),
+    el('summary', null, el('span', null, dataPorExtenso(c.data)), el('strong', null, c.total ? dinheiro(c.total) : 'Sem valor'), el('small', null, plural(c.itens.length, 'item', 'itens') + (c.mercado ? ', ' + c.mercado : ''))),
     el('ul', null, ...c.itens.map(i => el('li', null, el('span', null, i.nome + (mostraQtd(i) ? ', ' + quantidade(i) : '')), el('span', null, i.preco != null ? dinheiro(i.preco) : '')))),
     el('button', { type: 'button', class: 'verde', onclick: () => repetir(c) }, 'Repetir lista')))
     : [el('p', { class: 'nada' }, 'Quando você finalizar uma compra, ela aparece aqui com a data, o total e os itens.')]));
@@ -485,7 +567,7 @@ function dataDaNota(texto) {
 function lerNota(texto, semNada) {
   const linhas = M.casarNota(estado, M.interpretarNota(texto));
   if (!linhas.length) { etapaNota('escolher'); $('n-erro').textContent = semNada; $('n-escolher').scrollTop = 0; return; }
-  revisao = { data: dataDaNota(texto), linhas: linhas.map(l => {
+  revisao = { data: dataDaNota(texto), mercado: M.acharMercado(estado, texto) || '', linhas: linhas.map(l => {
     const p = l.chaveProduto != null && Object.hasOwn(estado.catalogo, l.chaveProduto) ? estado.catalogo[l.chaveProduto] : null;
     return { ...l, nomeNota: l.nomeNota ?? l.nome, nome: p ? p.nome : l.nome, dentro: true };
   }) };
@@ -494,12 +576,9 @@ function lerNota(texto, semNada) {
   mostrarRevisao();
   $('n-revisar').scrollTop = 0;
 }
-/* Quem separa uma linha do produto lembrado de outra nota quer um produto novo: esquece o apelido antigo. */
 function importar(linhas, registrarCompra) {
-  const soltos = new Set(linhas.filter(l => M.chave(l.nome) === M.chave(l.nomeNota)).map(l => M.chave(l.nomeNota)));
-  const base = { ...estado, apelidos: Object.fromEntries(Object.entries(estado.apelidos).filter(([k]) => !soltos.has(k))) };
-  return M.importarNota(base, linhas.map(l => ({ nomeNota: l.nomeNota || l.nome, nome: l.nome, qtd: l.qtd, un: l.un, precoUn: l.precoUn, total: l.total })),
-    { data: revisao.data, id: novoId(), registrarCompra });
+  return M.importarNota(estado, linhas.map(l => ({ nomeNota: l.nomeNota || l.nome, nome: l.nome, qtd: l.qtd, un: l.un, precoUn: l.precoUn, total: l.total })),
+    { data: revisao.data, mercado: revisao.mercado, id: novoId(), registrarCompra });
 }
 /* Compara com o preço guardado, usando a própria lógica para saber como ele vai ficar. */
 function textoPreco(l) {
@@ -516,6 +595,7 @@ function mostrarRevisao() {
   etapaNota('revisar');
   $('n-erro-revisao').textContent = '';
   $('n-data').max = hoje();
+  prepararMercado('n-mercado', revisao.mercado);
   const prods = M.produtos(estado);
   $('n-linhas').replaceChildren(...revisao.linhas.map(l => cartaoNota(l, prods)));
   somarNota();
@@ -568,6 +648,7 @@ $('n-mais').addEventListener('click', () => {
   somarNota();
   l.campos.nome.focus();
 });
+$('n-mercado').addEventListener('input', () => { revisao.mercado = arruma($('n-mercado').value); });
 $('n-data').addEventListener('change', () => { 
   const d = $('n-data').value;
   /* Data no futuro travaria os preços das próximas notas. */
@@ -604,6 +685,7 @@ $('abrir-ajustes').addEventListener('click', () => {
   $('b-estado').textContent = '';
   $('b-texto').hidden = true;
   document.querySelector(`#tema [value=${estado.cfg.tema}]`).checked = true;
+  desenharMercados();
   $('b-recuperar').hidden = dadosVelhos() === null;
   abrirPainel($('p-ajustes'));
 });
