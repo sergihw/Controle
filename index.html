@@ -256,9 +256,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--y)}
 @keyframes breathe{0%,100%{transform:none}50%{transform:scale(1.01,1.022)}}
 @keyframes jump2{0%{transform:scale(1.08,.9)}30%{transform:translateY(-18px) scale(.96,1.06)}70%{transform:translateY(0) scale(1.05,.94)}100%{transform:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:374px){.renda .k{font-size:13px}.renda{padding-left:14px;padding-right:12px;gap:6px}.renda input{font-size:20px}#pxr{font-size:15px;gap:8px}#pxr .pxb{padding:0 10px}#pxr>span:not(.av){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+.renda input{max-width:58vw}
 </style>
-<link rel="stylesheet" href="nyx/nyx.css?v=40">
-<link rel="stylesheet" href="bibi/bibi.css?v=40">
+<link rel="stylesheet" href="nyx/nyx.css?v=41">
+<link rel="stylesheet" href="bibi/bibi.css?v=41">
 </head>
 <body>
 <div id="stars" hidden></div>
@@ -285,8 +287,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--y)}
 <div id="sheet" class="sheet" hidden></div>
 <div id="toast" class="toast"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Salvo</span><button id="undo" hidden>Desfazer</button></div>
 
-<script src="nyx/nyx.js?v=40"></script>
-<script src="bibi/bibi.js?v=40"></script>
+<script src="nyx/nyx.js?v=41"></script>
+<script src="bibi/bibi.js?v=41"></script>
 <script>
 {
 const KEY='controle-sergio-v1';
@@ -297,7 +299,10 @@ const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c||1)};
 const today=()=>ds(new Date());
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const num=s=>parseFloat(String(s).replace(/\./g,'').replace(',','.'))||0;
+/* aceita 1.234,56 · 1234,56 · 1.234 (mil) · 12.50 (teclado que só tem ponto) */
+const num=s=>{s=String(s).replace(/[^\d.,-]/g,'');if(!s.includes(',')&&/^-?\d+\.\d{1,2}$/.test(s))return parseFloat(s)||0;return parseFloat(s.replace(/\./g,'').replace(',','.'))||0};
+const vir=v=>v?String(Math.round(v*100)/100).replace('.',','):'';
+const diaMes=(y,m,d)=>new Date(y,m,Math.min(d,new Date(y,m+1,0).getDate()));
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const MESF=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const hm=m=>{const s=m<0?'-':'';m=Math.abs(Math.round(m));return `${s}${Math.floor(m/60)}h${pad(m%60)}`};
@@ -342,13 +347,13 @@ function seed(){
     const e=[0,15,-10,40,0,25,-5,60][i%8];ponto[ds(dt)]={b:['07:00','11:00','12:00',`${pad(16+Math.floor((48+e)/60))}:${pad((48+e)%60)}`],tipo:'n',ex:1}}
   return {cfg:{fech:28,venc:5,limite:6000,jornada:528,dias:[1,2,3,4,5],sabado:0,salario:0,pct:50,bancoIni:0},compras,ponto,...seedMes(),exemplo:1};
 }
-let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+let S;{let bruto=null;try{bruto=localStorage.getItem(KEY);S=JSON.parse(bruto)}catch(e){if(bruto)try{localStorage.setItem(KEY+'-recuperar',bruto)}catch(_){}}}
 if(!S)S=seed();
 if(!S.fixas)Object.assign(S,seedMes());
-if(S.cfg.anime===undefined)S.cfg.anime=true;
-if(S.cfg.tema===undefined)S.cfg.tema=S.cfg.anime?'nyx':'padrao';if(S.cfg.tema==='nyx')S.cfg.tema='nyx2';if(S.cfg.tema==='sakura')S.cfg.tema='sakura2';S.cfg.anime=S.cfg.tema!=='padrao';
-const norm=()=>{if(!S.entradas)S.entradas=[];if(!S.trab){S.trab={};for(const k in (S.ponto||{}))S.trab[k]=S.ponto[k].ex?'ex':1}};norm();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const norm=()=>{const c=S.cfg;if(c.anime===undefined)c.anime=true;if(c.tema===undefined)c.tema=c.anime?'nyx':'padrao';if(c.tema==='nyx')c.tema='nyx2';if(c.tema==='sakura')c.tema='sakura2';if(!['nyx2','sakura2'].includes(c.tema))c.tema='padrao';c.anime=c.tema!=='padrao';
+  if(!S.renda)S.renda={};if(!S.gastos)S.gastos=[];if(!S.fixas)S.fixas=[];if(!S.entradas)S.entradas=[];if(!S.trab){S.trab={};for(const k in (S.ponto||{}))S.trab[k]=S.ponto[k].ex?'ex':1}};norm();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){setTimeout(()=>toast('Não consegui salvar! Copie o backup'),60)}};
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 let tt,undoFn=null;const toast=(t='Salvo',u)=>{const e=$('toast');e.querySelector('span').textContent=t;undoFn=u||null;$('undo').hidden=!u;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),u?4500:1600)};
 $('undo').onclick=()=>{if(undoFn){undoFn();undoFn=null}$('toast').classList.remove('on')};
 const burst=el=>{if(!el)return;el.classList.remove('burst');void el.offsetWidth;el.classList.add('burst')};
@@ -388,13 +393,14 @@ function emAberto(){const cur=fkey(faturaDe(today()));let t=0;
 
 /* ---------- mês ---------- */
 let mSel=today().slice(0,7);
+const rendaDe=k=>{if(S.renda[k]!==undefined)return S.renda[k];const a=Object.keys(S.renda).filter(x=>x<k).sort().pop();return a?S.renda[a]:S.rendaPadrao};
 const faturaQueVence=k=>addM(k,S.cfg.venc<=S.cfg.fech?-1:0);
 function rMes(mode){
   const[y,m]=mSel.split('-').map(Number);
   const fat=totFat(faturaQueVence(mSel)),fix=S.fixas.reduce((a,b)=>a+b.valor,0);
   const gs=S.gastos.filter(g=>g.data.startsWith(mSel)).sort((a,b)=>b.data.localeCompare(a.data)),gv=gs.reduce((a,b)=>a+b.valor,0);
   const ps=S.entradas.filter(x=>x.data.startsWith(mSel)).sort((a,b)=>b.data.localeCompare(a.data)),pv=ps.reduce((a,b)=>a+b.valor,0);
-  const ren=S.renda[mSel]??S.rendaPadrao,sobra=ren+pv-fat-fix-gv,base=Math.max(ren+pv,fat+fix+gv)||1;if(mSel===today().slice(0,7)){lastSobra=sobra;lastRen=ren+pv}
+  const ren=rendaDe(mSel),sobra=ren+pv-fat-fix-gv,base=Math.max(ren+pv,fat+fix+gv)||1;if(mSel===today().slice(0,7)){lastSobra=sobra;lastRen=ren+pv}
   const P=[['Fatura do cartão',fat,'#ffd84a'],['Contas fixas',fix,'#8fb3ff'],['Outros gastos',gv,'#ff9f7a']];
   paint($('v-mes'),`
   ${head(MESF[m-1],String(y),'mp','mn')}
@@ -414,7 +420,7 @@ function rMes(mode){
   ${gs.length>2?`<button class="seeall st" id="vg">Ver todos (${gs.length})</button>`:''}
   <div class="mini st"><div id="goC"><span>Fatura atual</span><b>${brl(totFat(fkey(faturaDe(today()))))}</b></div><div id="goP"><span>Dias trabalhados</span><b>${trabMes(today().slice(0,7))} em ${MES[new Date().getMonth()]}</b></div></div>`,mode);
   $('goC').onclick=()=>irPara('cartao');$('goP').onclick=()=>irPara('ponto');
-  const setR=()=>{const v=num($('m-renda').value);if(v===ren)return;S.renda[mSel]=v;S.rendaPadrao=v;save();rMes();burst($('mh'));toast('Renda salva')};
+  const setR=()=>{const v=num($('m-renda').value);if(v===ren)return;S.renda[mSel]=v;save();rMes();burst($('mh'));toast('Renda salva')};
   $('m-renda').onchange=setR;{const ri=$('m-renda'),fit=()=>ri.style.width=Math.max(3,ri.value.length+.3)+'ch';fit();ri.oninput=fit}$('m-renda').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
   $('mh').onclick=e=>e.currentTarget.classList.toggle('open');
   $('sf').onclick=listaFixas;
@@ -435,12 +441,12 @@ function formSimples(arr,c,comData){
   const n=!c;c=c||{desc:'',valor:'',data:mSel===today().slice(0,7)?today():mSel+'-01',cat:'Outros'};
   const ePix=arr===S.entradas;if(n&&ePix)c.desc='Pix';
   openSheet(`<h3>${n?(ePix?'Pix recebido':comData?'Novo gasto':'Nova conta fixa'):'Editar'}</h3>
-  <label for="s-val">Valor (R$)</label><input id="s-val" inputmode="decimal" required value="${c.valor?String(c.valor).replace('.',','):''}">
+  <label for="s-val">Valor (R$)</label><input id="s-val" inputmode="decimal" required value="${vir(c.valor)}">
   <label for="s-desc">Descrição</label><input id="s-desc" required value="${esc(c.desc)}">
   ${comData?`<label for="s-data">Data</label><input id="s-data" type="date" value="${c.data}">`:'<p class="note">Entra em todos os meses.</p>'}
   ${botoes(n)}`,
   f=>{const v=num(f['s-val'].value);if(!(v>0))return false;
-    const o={id:c.id||Date.now().toString(36),desc:f['s-desc'].value.trim(),valor:v};
+    const o={id:c.id||Date.now().toString(36),desc:f['s-desc'].value.trim()||(ePix?'Pix':comData?'Gasto':'Conta'),valor:v};
     if(comData){o.data=f['s-data'].value||today();o.cat=c.cat||'Outros'}
     if(n)arr.push(o);else Object.assign(c,o,{ex:0});save();rMes();burst($('mh'));nyxReact(ePix?'love':lastSobra>=lastRen*.1?'happy':'worried',comData&&n?v:0)},
   ()=>{const i=arr.indexOf(c);if(i>=0)arr.splice(i,1);save();rMes()});
@@ -450,7 +456,7 @@ function formSimples(arr,c,comData){
 let fatSel=fkey(faturaDe(today()));
 function rCartao(mode){
   const[y,m]=fatSel.split('-').map(Number),it=itensFatura(fatSel),tot=it.reduce((a,b)=>a+b.v,0);
-  const venc=new Date(y,m-1+(S.cfg.venc<=S.cfg.fech?1:0),S.cfg.venc),ab=emAberto();
+  const venc=diaMes(y,m-1+(S.cfg.venc<=S.cfg.fech?1:0),S.cfg.venc),ab=emAberto();
   const cur=fkey(faturaDe(today())),st=fatSel<cur?'fechada':fatSel===cur?'aberta':'futura';
   const cats={};it.forEach(i=>cats[i.cat]=(cats[i.cat]||0)+i.v);
   const cl=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,3);
@@ -482,14 +488,14 @@ const bindC=root=>root.querySelectorAll('[data-id]').forEach(e=>e.onclick=()=>fo
 function formCompra(c){
   const n=!c;c=c||{desc:'',valor:'',data:today(),cat:'Mercado',parc:1};
   openSheet(`<h3>${n?'Nova compra':'Editar compra'}</h3>
-  <div class="g2"><div><label for="c-val">Valor total (R$)</label><input id="c-val" inputmode="decimal" required value="${c.valor?String(c.valor).replace('.',','):''}"></div>
+  <div class="g2"><div><label for="c-val">Valor total (R$)</label><input id="c-val" inputmode="decimal" required value="${vir(c.valor)}"></div>
   <div><label for="c-par">Parcelas</label><input id="c-par" type="number" min="1" max="36" value="${c.parc}"></div></div>
   <label for="c-desc">Descrição</label><input id="c-desc" required value="${esc(c.desc)}">
   <div class="g2"><div><label for="c-data">Data</label><input id="c-data" type="date" value="${c.data}"></div>
   <div><label for="c-cat">Categoria</label><select id="c-cat">${CATS.map(k=>`<option${k===c.cat?' selected':''}>${k}</option>`).join('')}</select></div></div>
   ${botoes(n)}`,
   f=>{const v=num(f['c-val'].value);if(!(v>0))return false;
-    const o={id:c.id||Date.now().toString(36),desc:f['c-desc'].value.trim(),valor:v,data:f['c-data'].value||today(),cat:f['c-cat'].value,parc:Math.max(1,+f['c-par'].value||1)};
+    const o={id:c.id||Date.now().toString(36),desc:f['c-desc'].value.trim()||'Compra',valor:v,data:f['c-data'].value||today(),cat:f['c-cat'].value,parc:Math.max(1,+f['c-par'].value||1)};
     if(n)S.compras.push(o);else Object.assign(c,o,{ex:0});fatSel=fkey(faturaDe(o.data));save();rCartao();rMes();burst($('ch'));nyxReact(lastSobra<lastRen*.1?'worried':'happy',n?v:0)},
   ()=>{S.compras=S.compras.filter(x=>x!==c);save();rCartao();rMes()});
 }
@@ -523,7 +529,7 @@ function rAjustes(mode){
   <form id="fa"><h2 class="st">Cartão</h2>
   <div class="g2 st"><div><label for="a-f">Dia que fecha</label><input id="a-f" type="number" min="1" max="31" value="${c.fech}"></div>
   <div><label for="a-v">Dia que vence</label><input id="a-v" type="number" min="1" max="31" value="${c.venc}"></div></div>
-  <div class="st"><label for="a-l">Limite (R$)</label><input id="a-l" inputmode="decimal" value="${c.limite}"></div>
+  <div class="st"><label for="a-l">Limite (R$)</label><input id="a-l" inputmode="decimal" value="${vir(c.limite)}"></div>
   <h2 class="st">Aparência</h2>${[["a-nyx2","Modo Nyx","nyx2"],["a-bibi2","Modo Bibi","sakura2"]].map(([id,t,v])=>`<label class="st" style="display:flex;align-items:center;gap:12px;color:var(--ink);font-size:16px;background:var(--panel);border-radius:14px;padding:12px 14px;margin:0 0 8px"><input type="checkbox" id="${id}" style="width:22px;min-height:22px;accent-color:var(--y)"${c.tema===v?" checked":""}>${t}</label>`).join("")}<p class="note st" style="margin-top:0">Sem nenhum marcado, fica o tema padrão.</p>
   <p class="note st">Tudo aqui é salvo sozinho.</p></form>
   ${S.exemplo?`<h2 class="st">Exemplos</h2><button id="limpa" class="st" style="width:100%">Apagar exemplos e começar</button>`:''}
@@ -533,10 +539,10 @@ function rAjustes(mode){
   $('fecharAj').onclick=()=>irPara(prevAba);
   {const T=['a-nyx2','a-bibi2'];T.forEach(i=>$(i).onclick=()=>{if($(i).checked)T.forEach(j=>{if(j!==i)$(j).checked=false})})}
   const toMin=s=>{if(!s)return 0;const ng=s.trim().startsWith('-'),[h,m]=s.replace('-','').split(':').map(Number);return (ng?-1:1)*((h||0)*60+(m||0))};
-  const aplica=()=>{const f=$('fa');Object.assign(c,{fech:+f['a-f'].value||1,venc:+f['a-v'].value||1,limite:num(f['a-l'].value),tema:[['a-nyx2','nyx2'],['a-bibi2','sakura2']].find(([i])=>f[i].checked)?.[1]||'padrao',anime:['a-nyx2','a-bibi2'].some(i=>f[i].checked)});save();render();applyTheme();toast('Salvo')};$('fa').onsubmit=e=>{e.preventDefault();aplica()};$('fa').onchange=aplica;
+  const dia=v=>Math.min(31,Math.max(1,Math.round(+v)||1)),aplica=()=>{const f=$('fa');Object.assign(c,{fech:dia(f['a-f'].value),venc:dia(f['a-v'].value),limite:num(f['a-l'].value),tema:[['a-nyx2','nyx2'],['a-bibi2','sakura2']].find(([i])=>f[i].checked)?.[1]||'padrao',anime:['a-nyx2','a-bibi2'].some(i=>f[i].checked)});save();render();applyTheme();toast('Salvo')};$('fa').onsubmit=e=>{e.preventDefault();aplica()};$('fa').onchange=aplica;
   if(S.exemplo)$('limpa').onclick=()=>{S.compras=S.compras.filter(x=>!x.ex);S.fixas=S.fixas.filter(x=>!x.ex);S.gastos=S.gastos.filter(x=>!x.ex);for(const k in S.trab)if(S.trab[k]==='ex')delete S.trab[k];S.exemplo=0;save();render();rAjustes();toast('Exemplos apagados')};
   $('cp').onclick=async()=>{const t=JSON.stringify(S);$('bk').value=t;try{await navigator.clipboard.writeText(t);toast('Backup copiado')}catch(e){$('bk').select();toast('Selecione e copie o texto')}};
-  $('rs').onclick=()=>{try{const o=JSON.parse($('bk').value);if(!o.cfg||!o.compras||!o.ponto)throw 0;S=o;if(!S.fixas)Object.assign(S,seedMes(),{fixas:[],gastos:[]});norm();save();render();rAjustes();toast('Backup restaurado')}catch(e){toast('Backup inválido')}};
+  $('rs').onclick=()=>{try{const o=JSON.parse($('bk').value);if(!o.cfg||!Array.isArray(o.compras)||!(o.ponto||o.trab))throw 0;S=o;if(!S.fixas)Object.assign(S,seedMes(),{fixas:[],gastos:[]});norm();save();render();rAjustes();applyTheme();toast('Backup restaurado')}catch(e){toast('Backup inválido')}};
 }
 
 /* ---------- geral ---------- */
@@ -545,10 +551,10 @@ function openSheet(html,onSave,onDel){
   const sh=$('sheet'),was=!sh.hidden;sh.classList.remove('on');sh.innerHTML=`<form>${html}</form>`;sh.hidden=false;
   [...sh.firstChild.children].forEach((e,i)=>e.style.setProperty('--i',i));
   if(was)sh.classList.add('on');else requestAnimationFrame(()=>requestAnimationFrame(()=>sh.classList.add('on')));
-  const f=sh.firstChild,close=()=>{sh.classList.remove('on');setTimeout(()=>{if(!sh.classList.contains('on')){sh.hidden=true;sh.innerHTML=''}},380)};
-  f.onsubmit=e=>{e.preventDefault();if(onSave(f)!==false){close();toast()}};
+  const f=sh.firstChild,close=()=>{sh.classList.remove('on');setTimeout(()=>{if(!sh.classList.contains('on')&&sh.firstChild===f){sh.hidden=true;sh.innerHTML=''}},380)};
+  let feito=false;f.onsubmit=e=>{e.preventDefault();if(feito)return;if(onSave(f)!==false){feito=true;close();toast()}else if(f.querySelector('[inputmode]')){const v=f.querySelector('[inputmode]');v.focus();toast('Confira o valor')}};
   f.querySelector('#cx').onclick=close;sh.onclick=e=>{if(e.target===sh)close()};
-  const d=f.querySelector('#del');if(d)d.onclick=()=>{const snap=JSON.stringify(S);onDel();close();toast('Apagado',()=>{S=JSON.parse(snap);save();render();if(aba==='ajustes')rAjustes();toast('Restaurado')})};
+  const d=f.querySelector('#del');if(d)d.onclick=()=>{if(feito)return;feito=true;const snap=JSON.stringify(S);onDel();close();toast('Apagado',()=>{S=JSON.parse(snap);save();render();if(aba==='ajustes')rAjustes();toast('Restaurado')})};
   const first=f.querySelector('input');if(first&&!first.value)setTimeout(()=>first.focus(),420);
 }
 function openList(t,html,addTxt,onAdd){
@@ -595,6 +601,7 @@ const NFRM={n:0,blink:1,happy:2,laugh:3,worried:4,sleep:5,game1:6,game2:7,game3:
 let nyxCur='n',nyxT=null,lastSobra=0,lastRen=0,jogando=null,idleT=null,pernas=0,piscando=false;
 const V2={};
 const isB3=()=>S.cfg.tema==='sakura2',isN3=()=>S.cfg.tema==='nyx2'||isB3(),isV2=()=>false,v2who=()=>(S.cfg.tema||'').startsWith('nyx')?'nyx':'bibi';
+const semM=()=>({on(){},mood(){},event(){},tap(){},tab(){},volta(){},acao(){},fala(){},noite(){},mostra(){}}),NyxV3=window.NyxV3||semM,ChicoV1=window.ChicoV1||semM,BibiPerso=window.BibiPerso;
 const NYX=NyxV3({root:$('nyx'),bub:$('nyxb'),cena:$('cena'),bat:$('bat'),calma:reduce}),BIBI=NyxV3({root:$('nyx'),bub:$('nyxb'),cena:$('cena2'),calma:reduce,base:'bibi/',perso:BibiPerso}),CHICO=ChicoV1({calma:reduce});let N3=NYX;
 const V2MAP={sitA:'n',sitB:'n',sitBl:'blink',sitWA:'worried',sitWB:'worried',sitZ:'sleep',worried:'cry',game1:'game',game2:'game',game3:'game',game4:'game'};
 function drawNyx(f){if(isN3())return;const s=$('nyxs');
@@ -672,9 +679,13 @@ const pxSvg=(r,P,w,h)=>`<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYM
 function applyTheme(){const t=S.cfg.tema,on=t!=='padrao',nx=t.startsWith('nyx'),sk=t.startsWith('sakura');S.cfg.anime=on;const r=document.documentElement;r.classList.toggle('anime',nx);r.classList.toggle('sakura',sk);
   $('stars').hidden=!nx;$('cena').hidden=t!=='nyx2';$('petals').hidden=t!=='sakura';$('cena2').hidden=t!=='sakura2';$('nyx').classList.toggle('sk',t==='sakura');estiloMascote();$('nyx').hidden=!on||aba==='ajustes';$('cat').hidden=t!=='sakura'||aba==='ajustes';$('cat').classList.toggle('v2',t==='sakura2');$('bat').hidden=t!=='nyx2'||aba==='ajustes';if(on){nyxMood();setNyx(nyxCur)}}
 addEventListener('resize',moveInd);
+/* o app fica aberto de um dia para o outro: atualiza "hoje" e, se virou o mês, volta para o mês atual */
+let hojeVisto=today();const viraDia=()=>{const t=today();if(t===hojeVisto)return;const a=hojeVisto;hojeVisto=t;if(a.slice(0,7)!==t.slice(0,7)){if(mSel===a.slice(0,7))mSel=t.slice(0,7);if(pMes===a.slice(0,7))pMes=t.slice(0,7)}
+  if(fatSel===fkey(faturaDe(a)))fatSel=fkey(faturaDe(t));if(!(document.activeElement&&document.activeElement.matches('.wrap input')))render()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)viraDia()});setInterval(viraDia,30000);
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
-let lastT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<300&&!e.target.closest('input,select,textarea'))e.preventDefault();lastT=n},{passive:false});
+let lastT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<300&&!e.target.closest('input,select,textarea,button,.dgrid,#nyx,#chico,#sheet'))e.preventDefault();lastT=n},{passive:false});
 applyTheme();rMes(1);rCartao();rPonto();setFab();moveInd();applyTheme();
 }
 </script>
