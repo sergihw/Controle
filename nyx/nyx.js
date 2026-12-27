@@ -23,7 +23,7 @@ box.hidden=fxs.hidden=true;
 const P=E.poses||{stand:{n:397},standc:{n:397},sleepy:{n:380},happy:{n:401},laugh:{n:397},love:{n:388},think:{n:396},worry:{n:387},shock:{n:389},angry:{n:384},wallet:{n:376},
  cry:{n:380},wave:{n:364,m:1},party:{n:395,m:2},thumb:{n:388,m:1},
  sit:{n:292,s:1},look:{n:300,s:1},phone:{n:334,s:1},juice:{n:326,s:1},coins:{n:277,s:1,j:[[-50,182,66,-66,252]]},
- hug:{n:250,s:1,j:[[64,186,58,64,130]]},yawn:{n:283,s:1,m:2},sleep:{n:120,l:1}};
+ hug:{n:250,s:1,j:[[64,186,58,64,130]]},yawn:{n:283,s:1,m:2},sleep:{n:120,l:1,d:-9,x:-17}};
 const st={pose:'sit',x:-1,y:0,rot:0,sq:1,sqv:0,sqt:1,flip:1,head:0,nod:0,j:[0,0],dx:0,V:0,Vv:0,fecha:0,T:0,br:1};
 
 /* ---------- WebGL ---------- */
@@ -66,10 +66,10 @@ function carrega(){if(atlasImg)return;atlasImg=new Image();atlasImg.onload=()=>{
 function desenha(){
  const p=P[st.pose],sy=st.sq,sx=1/Math.sqrt(Math.max(.4,sy)),j=p.j||[];
  gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform2f(U.res,CW,CH);gl.uniform1f(U.k,K);
- gl.uniform2f(U.pos,CW/2+st.dx,PAD+st.y);
+ gl.uniform2f(U.pos,CW/2+st.dx,PAD+st.y+(p.d||0));
  const J=(u,a)=>a?gl.uniform4f(u,a[0],a[1],a[2],0):gl.uniform4f(u,0,0,0,0);J(U.j0,j[0]);J(U.j1,j[1]);
  gl.uniform4f(U.pv,j[0]?j[0][3]:0,j[0]?j[0][4]:0,j[1]?j[1][3]:0,j[1]?j[1][4]:0);gl.uniform2f(U.ja,j[0]?st.j[0]:0,j[1]?st.j[1]:0);gl.uniform1f(U.mem,0);
- for(const[u,v]of[['n',p.n],['hd',st.head],['nod',st.nod],['T',st.T],['V',st.V],['br',st.br],['sit',p.s?1:0],['lie',p.l?1:0],['sx',sx*st.flip],['sy',sy],['rot',st.rot]])gl.uniform1f(U[u],v);
+ for(const[u,v]of[['n',p.n],['hd',st.head],['nod',st.nod],['T',st.T],['V',st.V],['br',st.br],['sit',p.s?1:0],['lie',p.l?1:0],['sx',sx*st.flip],['sy',sy],['rot',st.rot+(p.r||0)]])gl.uniform1f(U[u],v);
  quad(ATLAS.f[st.pose]);if(st.fecha&&ATLAS.f[st.pose+'_b'])quad(ATLAS.f[st.pose+'_b']);
  for(let i=0;i<(p.m||0);i++){const v=ATLAS.pv[st.pose+'_'+i];gl.uniform1f(U.mem,1);gl.uniform4f(U.j0,v[0],v[1],1e5,0);gl.uniform4f(U.j1,0,0,0,0);gl.uniform4f(U.pv,v[0],v[1],0,0);gl.uniform2f(U.ja,st.j[i],0);quad(ATLAS.f[st.pose+'_'+i])}}
 function quad(f){gl.uniform4f(U.uv,f[0],f[1],f[2],f[3]);gl.uniform4f(U.rc,f[4],f[5],f[6],f[7]);gl.drawElements(gl.TRIANGLES,nIdx,gl.UNSIGNED_SHORT,0)}
@@ -123,9 +123,9 @@ function laco(t){raf=requestAnimationFrame(laco);
  poeRoot();
  // sombra: fica no chão (desconta a altura do pulo), encolhe e clareia quando ela sobe, e segue a largura da pose
  const pz=P[st.pose],alt=clamp((st.y+alvoY)/90,0,1),lg=(pz.l?1.62:pz.s?1.36:.96)*(2-st.sq);larg+=(lg-larg)*Math.min(1,dt*14);
- sombra.style.transform=`translate(${(st.dx+st.V*.12).toFixed(1)}px,${alvoY.toFixed(1)}px) scale(${(larg*(1-alt*.45)).toFixed(3)},${(1-alt*.4).toFixed(3)})`;sombra.style.opacity=noBat?(.35*(1-alt*.7)).toFixed(2):(.95-alt*.6).toFixed(2);}
+ sombra.style.transform=`translate(${(st.dx+st.V*.12).toFixed(1)}px,${(alvoY-(pz.d||0)).toFixed(1)}px) scale(${(larg*(1-alt*.45)).toFixed(3)},${(1-alt*.4).toFixed(3)})`;sombra.style.opacity=noBat?(.35*(1-alt*.7)).toFixed(2):(.95-alt*.6).toFixed(2);}
 let larg=1;
-function poeRoot(){root.style.transform=`translate3d(${(st.x-root.offsetWidth/2).toFixed(1)}px,${(-alvoY).toFixed(1)}px,0)`}
+function poeRoot(){root.style.transform=`translate3d(${(st.x+(P[st.pose].x||0)-root.offsetWidth/2).toFixed(1)}px,${(-alvoY).toFixed(1)}px,0)`}
 const lim=()=>{const w=innerWidth,m=Math.min(w,560)/2;return[w/2-m+84,w/2+m-84]};
 const casa=()=>lim()[1];
 addEventListener('resize',()=>{mede();const[a,b]=lim();if(st.x>=0)st.x=clamp(st.x,a,b);if(lado>.5&&!voo)st.x=b;arruma()});

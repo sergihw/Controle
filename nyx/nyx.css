@@ -28,7 +28,7 @@
 .n3fum{position:absolute;border-radius:50%;background:radial-gradient(circle at 40% 35%,#cf9bff,#6b2fb0 60%,#3a1670)}
 .n3fum.p{background:#cbb2ea88}
 .n3chuva{position:fixed;inset:0;pointer-events:none;z-index:8;overflow:hidden}
-.n3vela{position:absolute;left:-128px;bottom:-4px;width:46px;height:53px;background:url(candle.webp) bottom/contain no-repeat;opacity:0;transform:translateY(8px) scale(.8);transform-origin:50% 100%;transition:opacity .7s,transform .7s cubic-bezier(.34,1.56,.64,1)}
+.n3vela{position:absolute;left:-128px;bottom:-9px;width:46px;height:53px;background:url(candle.webp) bottom/contain no-repeat;opacity:0;transform:translateY(8px) scale(.8);transform-origin:50% 100%;transition:opacity .7s,transform .7s cubic-bezier(.34,1.56,.64,1)}
 .dorme .n3vela{opacity:1;transform:none}
 .n3vela u{position:absolute;width:30px;height:30px;left:-3px;top:-7px;border-radius:50%;background:radial-gradient(closest-side,#ff79d8aa,#ff79d800);animation:chama .7s ease-in-out infinite alternate}
 .n3vela u:nth-child(2){left:8px;top:-13px;animation-duration:.9s}.n3vela u:nth-child(3){left:20px;animation-duration:.6s}

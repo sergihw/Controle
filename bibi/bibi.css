@@ -19,9 +19,9 @@
 #chico{position:fixed;left:0;bottom:calc(131px + env(safe-area-inset-bottom,0px));width:70px;height:60px;z-index:6;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 #chico[hidden],#borb[hidden]{display:none}
 #chico::before{content:"";position:absolute;left:5px;right:5px;bottom:-4px;height:11px;border-radius:50%;background:radial-gradient(closest-side,#7a1f47a6,#7a1f4766 45%,#7a1f4700);transform:translateY(var(--alt,0px)) scale(calc(1 - var(--k,0)));}
-#chico.caixa::before{left:-6px;right:-6px}
-#chico .gt{position:absolute;inset:0;background:url(chico.webp?v=41) 0 0/2000% 100% no-repeat;transform-origin:50% 100%}
-#chico .cx{position:absolute;left:-4px;bottom:0;width:80px;height:59px;background:url(caixa.webp) bottom/contain no-repeat;transform:scale(0);transform-origin:50% 100%;transition:transform .38s cubic-bezier(.34,1.56,.64,1)}
+#chico.caixa::before{left:-6px;right:-6px;bottom:-10px}
+#chico .gt{position:absolute;inset:0;background:url(chico.webp?v=42) 0 0/2000% 100% no-repeat;transform-origin:50% 100%}
+#chico .cx{position:absolute;left:-4px;bottom:-6px;width:80px;height:59px;background:url(caixa.webp) bottom/contain no-repeat;transform:scale(0);transform-origin:50% 100%;transition:transform .38s cubic-bezier(.34,1.56,.64,1)}
 #chico.caixa .gt{visibility:hidden}#chico.caixa .cx{transform:none;animation:respira 2.8s .4s ease-in-out infinite}
 @keyframes respira{50%{transform:scale(1.015,1.035)}}
 #chico .mi{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);background:var(--panel);color:var(--ink);border:2px solid var(--y);border-radius:13px;padding:3px 10px;font-size:13px;font-weight:700;white-space:nowrap}
