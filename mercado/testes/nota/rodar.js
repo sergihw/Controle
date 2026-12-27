@@ -12,17 +12,17 @@ function sub(a,l){let p=Array(l.length+1).fill(0);for(let i=1;i<=a.length;i++){l
 (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));const U=`http://127.0.0.1:${srv.address().port}`;
  const b=await chromium.launch();const cx=await b.newContext();const p=await cx.newPage();const fora=[],reqs=new Set();
  cx.on('request',r=>{reqs.add(r.url());if(!r.url().startsWith(U)&&!r.url().startsWith('blob:'+U))fora.push(r.url())});p.on('pageerror',e=>console.log('PAGEERR',e.message));
- await p.goto(U+'/pagina.html');await p.addScriptTag({path:__dirname+'/gerar.js'});
+ await p.goto(U+'/pagina.html');await p.addScriptTag({path:__dirname+'/gerar.js'});if(!process.env.NOTA){await p.addScriptTag({url:U+'/sub/mercado/logica.js'});await p.evaluate(()=>{window.bastou=t=>Mercado.interpretarLeituras(t).fechou})}
  const T={n:0,ap:0,ex:0,pr:0,am:0,li:0,lc:0,inv:0,duv:0,mudo:0,tot:0};let ms=[];fs.mkdirSync((process.env.SAIDA||'/tmp/nota-saida'),{recursive:true});
  for(const[nome,o]of casos){if(filtro&&!nome.includes(filtro))continue;const R={n:0,ap:0,ex:0,pr:0,am:0,li:0,lc:0,inv:0,duv:0,mudo:0,tot:0};let tm=0,er='';
   for(let k=0;k<reps;k++){const op={...o,seed:(+process.env.BASE||101)+k*7919+nome.length*31,fmt:o.fmt??k%3,font:o.font||['Liberation Mono','DejaVu Sans Mono','FreeMono'][(k/3|0)%3],bold:(k/3|0)%3==2};
    const g=await p.evaluate(o=>gerar(o),op);
    if(k<3&&process.env.IMG)fs.writeFileSync(`${process.env.SAIDA||'/tmp/nota-saida'}/${nome.replace(/\W/g,'_')}-${k}.jpg`,Buffer.from(await p.evaluate(async()=>[...new Uint8Array(await foto.arrayBuffer())])));
-   const r=await p.evaluate(async()=>{const t=performance.now();const P=[];try{const x=await NotaFoto.ler(foto,v=>P.push(v));return{x,ms:performance.now()-t,P}}catch(e){return{x:'',e:e.codigo+' '+e.message,ms:performance.now()-t,P}}});
+   const r=await p.evaluate(async()=>{const t=performance.now();const P=[];try{const xs=[await NotaFoto.ler(foto,v=>P.push(v),window.bastou)].flat();return{x:xs[0],xs,ms:performance.now()-t,P}}catch(e){return{x:'',e:e.codigo+' '+e.message,ms:performance.now()-t,P}}});
    if(r.e)er+=' ERRO:'+r.e; tm+=r.ms;ms.push(r.ms);if(r.P.some((v,i)=>i&&v<r.P[i-1])||(!r.e&&r.P.at(-1)!==1))console.log('PROGRESSO RUIM');
-   fs.writeFileSync(`${process.env.SAIDA||'/tmp/nota-saida'}/${nome.replace(/\W/g,'_')}-${k}.txt`,r.x+'\n=====\n'+JSON.stringify(g.itens));
+   fs.writeFileSync(`${process.env.SAIDA||'/tmp/nota-saida'}/${nome.replace(/\W/g,'_')}-${k}.txt`,r.x+'\n=====\n'+JSON.stringify(g.itens)+'\n'+(r.xs||[]).length);
    const Ls=r.x.split('\n').filter(l=>l.trim()),LN=Ls.map(N);
-   const lidos=ME?.interpretarNota?ME.interpretarNota(r.x):null,usados=new Set();
+   const lidos=ME?.interpretarNota?(ME.interpretarLeituras&&r.xs?ME.interpretarLeituras(r.xs).linhas:ME.interpretarNota(r.x)):null,usados=new Set();
    for(const t of g.itens){R.n++;const a=N(t.nome);let bi=-1,bs=0;LN.forEach((l,i)=>{const s=sub(a,l);if(s>bs){bs=s;bi=i}});
     const nm=bs>=.85,preco=t.t.toFixed(2).replace('.',',');const lp=Ls[bi+(op.fmt===1?0:op.fmt===3?2:1)]||'';const pr=bs>=.6&&new RegExp(`(^|[^\\d])${preco}\\s*\\W?$`).test(lp.trim());
     if(nm)R.ap++;if(bs===1)R.ex++;if(pr)R.pr++;if(nm&&pr)R.am++;

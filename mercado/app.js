@@ -903,10 +903,15 @@ $('n-arquivo').addEventListener('change', async () => {
   etapaNota('lendo');
   try {
     if (!globalThis.NotaFoto) throw new Error('O leitor de fotos não carregou. Feche e abra o aplicativo, ou cole o texto.');
-    const texto = await NotaFoto.ler(foto, p => { if (vez === leitura) $('n-progresso').value = Math.round(p * 100); });
+    /* Se a conta não fechar, a foto é lida de novo em outros tamanhos e as leituras se corrigem. */
+    const textos = await NotaFoto.ler(foto, p => { if (vez === leitura) $('n-progresso').value = Math.round(p * 100); }, lidos => {
+      if (M.interpretarLeituras(lidos).fechou) return true;
+      if (vez === leitura) $('n-etapa').textContent = 'Conferindo os valores';
+      return false;
+    });
     if (vez !== leitura) return;
-    $('n-texto').value = texto;
-    lerNota(texto, 'Li a foto, mas não achei nenhum produto com valor. O texto lido está abaixo: corrija e toque em Ler o texto, ou tente outra foto.');
+    $('n-texto').value = textos[0];
+    lerNota(textos, 'Li a foto, mas não achei nenhum produto com valor. O texto lido está abaixo: corrija e toque em Ler o texto, ou tente outra foto.');
   } catch (e) {
     if (vez !== leitura) return;
     etapaNota('escolher');
@@ -916,14 +921,13 @@ $('n-arquivo').addEventListener('change', async () => {
 $('n-ler').addEventListener('click', () => {
   $('n-erro').textContent = '';
   if (!$('n-texto').value.trim()) { $('n-erro').textContent = 'Cole o texto da nota primeiro.'; $('n-escolher').scrollTop = 0; return; }
-  lerNota($('n-texto').value, 'Não achei nenhum produto com valor nesse texto. Confira se copiou a parte dos itens.');
+  lerNota([$('n-texto').value], 'Não achei nenhum produto com valor nesse texto. Confira se copiou a parte dos itens.');
 });
-function lerNota(texto, semNada) {
-  const linhas = M.casarNota(estado, M.interpretarNota(texto));
+function lerNota(textos, semNada) {
+  const lido = M.interpretarLeituras(textos), linhas = M.casarNota(estado, lido.linhas);
   if (!linhas.length) { etapaNota('escolher'); $('n-erro').textContent = semNada; $('n-escolher').scrollTop = 0; return; }
   /* O cabeçalho não é usado nem guardado: pode ter nome de pessoa. */
-  const nota = M.dadosDaNota(texto);
-  revisao = { data: nota.data && nota.data <= hoje() ? nota.data : hoje(), totalNota: nota.total, mercado: M.acharMercado(estado, texto) || '', linhas: linhas.map(l => {
+  revisao = { data: lido.data && lido.data <= hoje() ? lido.data : hoje(), totalNota: lido.total, mercado: textos.map(t => M.acharMercado(estado, t)).find(Boolean) || '', linhas: linhas.map(l => {
     const p = l.chaveProduto != null && Object.hasOwn(estado.catalogo, l.chaveProduto) ? estado.catalogo[l.chaveProduto] : null;
     return { ...l, nomeNota: l.nomeNota ?? l.nome, nome: p ? p.nome : l.nome, dentro: true, incerta: !!l.duvida };
   }).sort((a, b) => !!b.duvida - !!a.duvida) };

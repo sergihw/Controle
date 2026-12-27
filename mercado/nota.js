@@ -1,15 +1,17 @@
 /* Leitura da foto da nota fiscal no próprio aparelho (OCR local em ./ocr/).
    A foto nunca é enviada: só arquivos desta mesma pasta são baixados.
-   Uso: NotaFoto.ler(arquivo, p => ...) -> Promise<texto>;  NotaFoto.cancelar() */
+   Uso: NotaFoto.ler(arquivo, p => ..., textos => bastou) -> Promise<textos>;  NotaFoto.cancelar()
+   Cada texto é uma leitura inteira da mesma foto, em outro tamanho; para quando `bastou` devolve true. */
 (() => {
   'use strict';
 
   const BASE = new URL('ocr/', document.currentScript?.src || document.baseURI).href;
   const MAX_AREA = 5e6;        // pixels; bem abaixo do limite de canvas do iOS (16,7 milhões)
-  const MAX_AREA_FINAL = 7e6;  // recorte da nota já ampliado
+  const MAX_AREA_FINAL = 11e6; // recorte da nota já ampliado
   const MAX_LADO = 7000;
   const LARGURA_MIN = 1100;    // fotos pequenas são ampliadas até aqui (no máximo 2x)
-  const ALTURA_LETRA = 28;     // altura da maiúscula, em pixels, que o OCR lê melhor
+  const ALTURAS = [28, 24, 32, 38];   // altura da maiúscula, em pixels: a melhor primeiro; as outras erram em lugares diferentes
+  const TEMPO_EXTRA = 30000;   // ms de leitura depois dos quais não começa outra
   const SEM_SINAL = 90000;     // ms sem nenhum progresso => desiste
 
   let atual = null;            // leitura em andamento
@@ -474,7 +476,7 @@
 
   // Pedaço do meio da região, já na altura de letra boa, para descobrir se está de cabeça para baixo.
   function amostra({ px, w }, { x, y, w: rw, h: rh, letra }) {
-    const s = limitar(ALTURA_LETRA / letra, 0.4, 3.5), lado = 900 / s;
+    const s = limitar(ALTURAS[0] / letra, 0.4, 3.5), lado = 900 / s;
     const aw = Math.min(rw, lado), ah = Math.min(rh, lado), ax = x + (rw - aw) / 2, ay = y + (rh - ah) / 2;
     const nw = Math.floor(aw * s), nh = Math.floor(ah * s), d = new Uint8Array(nw * nh), fim = px.length - w - 2;
     for (let i = 0; i < nh; i++) for (let j = 0; j < nw; j++) {
@@ -485,8 +487,8 @@
   }
 
   // Volta à foto original e desenha só a nota, reta e ampliada, sem perder definição no caminho.
-  async function recorteAmpliado(img, im, reta, reg, graus, virada) {
-    const s = Math.min(limitar(ALTURA_LETRA / reg.letra, 0.4, 3.5), Math.sqrt(MAX_AREA_FINAL / (reg.w * reg.h)), MAX_LADO / Math.max(reg.w, reg.h));
+  async function recorteAmpliado(img, im, { reta, reg, graus, virada }, altura) {
+    const s = Math.min(limitar(altura / reg.letra, 0.4, 5), Math.sqrt(MAX_AREA_FINAL / (reg.w * reg.h)), MAX_LADO / Math.max(reg.w, reg.h));
     const w = Math.round(reg.w * s), h = Math.round(reg.h * s), r = graus * Math.PI / 180;
     const cx = im.ox + im.w / 2, cy = im.oy + im.h / 2;   // centro do giro, na foto reduzida
     const nova = await limpar(emCinza(img, w, h, c => {
@@ -513,7 +515,7 @@
 
   /* ---------- leitura ---------- */
 
-  async function executar(tarefa, arquivo, avisar) {
+  async function executar(tarefa, arquivo, avisar, bastou) {
     // Corre junto com o cancelamento e, no OCR, com o vigia de travamento.
     const ate = p => { p.catch(() => {}); return Promise.race([p, tarefa.interrupcao]); };
     if (!(arquivo instanceof Blob) || (arquivo.type && !arquivo.type.startsWith('image/')))
@@ -583,21 +585,29 @@
     }
     posicoes.length = 0;
     avisar(0.3);
-    faixa = [0.3, 0.99];
-    im = await ate(recorteAmpliado(img, im, certo.reta, certo.reg, certo.graus, certo.virada));
-    certo = null;
-    tarefa.soltar(); tarefa.soltar = null;
-    im = await ate(desentortar(im));
-    const data = await reconhecer(im);
-    im = null;
-    const texto = data.text.replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
-    if (data.confidence < 25 || !/[a-zà-ú]{3}/i.test(texto))
-      throw erro('vazio', 'Não consegui ler a nota. Deixe o papel esticado, com boa luz, e tente de novo.');
+    // Daqui em diante só interessam as medidas; os pixels vêm da foto original.
+    im.px = null;
+    certo.reta = { w: certo.reta.w, h: certo.reta.h };
+    const textos = [], inicio = performance.now();
+    for (const altura of ALTURAS) {
+      // A primeira leitura vai até 70%; as extras, se precisar, dividem o resto.
+      const n = ALTURAS.indexOf(altura);
+      faixa = n ? [0.6 + n * 0.1, 0.69 + n * 0.1] : [0.3, 0.69];
+      let nota = await ate(recorteAmpliado(img, im, certo, altura));
+      nota = await ate(desentortar(nota));
+      const data = await reconhecer(nota);
+      nota = null;
+      const texto = data.text.replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
+      if (data.confidence >= 25 && /[a-zà-ú]{3}/i.test(texto)) textos.push(texto);
+      if (!textos.length || !bastou || bastou(textos) || performance.now() - inicio > TEMPO_EXTRA) break;
+      await ate(respirar());
+    }
+    if (!textos.length) throw erro('vazio', 'Não consegui ler a nota. Deixe o papel esticado, com boa luz, e tente de novo.');
     avisar(1);
-    return texto;
+    return textos;
   }
 
-  function ler(arquivo, aoProgredir) {
+  function ler(arquivo, aoProgredir, bastou) {
     cancelar();
     const tarefa = { fim: false, worker: null };
     tarefa.interrupcao = new Promise((_, falha) => { tarefa.falhar = falha; });
@@ -614,7 +624,7 @@
       ultimo = p;
       try { aoProgredir?.(p); } catch (e) { console.error(e); }
     };
-    return executar(tarefa, arquivo, avisar).finally(() => {
+    return executar(tarefa, arquivo, avisar, bastou).finally(() => {
       tarefa.fim = true;
       clearTimeout(tarefa.vigia);
       tarefa.soltar?.();
