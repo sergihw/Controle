@@ -172,6 +172,16 @@ test('editarProduto e removerProduto', () => {
   assert.equal(M.removerProduto(e, 'constructor'), e);
 });
 
+test('código de barras com barra ou colchete no meio não gruda no nome', () => {
+  for (const cod of ['7891478/62961', '789717/7130416', '7893213026821]1', '78947//79264/6']) {
+    const [x] = M.interpretarNota(`${cod} IOGURTE MORANGO 170G\n  2 UN x 3,00   6,00`);
+    assert.deepEqual([x.nome, x.total], ['IOGURTE MORANGO 170G', 600], cod);
+  }
+  // o nº do item mal lido, antes do código de 13 números, também sai
+  for (const n of ['8011', 'OO5']) assert.equal(M.interpretarNota(`${n} 7890970457729 ARROZ BRANCO\n  2 UN x 3,00   6,00`)[0].nome, 'ARROZ BRANCO');
+  assert.equal(M.interpretarNota('CREAM 1/2 SAL\n  2 UN x 3,00   6,00')[0].nome, 'CREAM 1/2 SAL');
+});
+
 test('produtos e marcarProduto', () => {
   let e = ['Uva', 'Água', 'banana', 'Ácido'].reduce((s, nome) => congelar(M.criarProduto(s, { nome })), congelar(M.novoEstado()));
   assert.deepEqual(M.produtos(e).map((p) => p.nome), ['Ácido', 'Água', 'Banana', 'Uva']);

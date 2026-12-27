@@ -703,9 +703,16 @@
     return fecha(qtd, unit, total) ? { qtd, un, precoUn: Math.round(unit), total, conferido: true } : emDuvida(qtd, un, Math.round(unit), total);
   }
 
+  // O OCR às vezes põe um risco no meio do código de barras ("7891478/62961")
+  // ou erra o nº do item que vem antes dele ("OO5", "8011").
+  const limparCodigo = (t) => t.replace(/^(\s*(?:\d{1,3}\s+)?)([\d/\][]{9,18})(?=\s)/, (tudo, antes, cod) => {
+    const digitos = cod.replace(/\D/g, '');
+    return digitos.length >= 8 ? antes + digitos.slice(0, 14) : tudo;
+  }).replace(/^\s*(?:\d{4}|[\dOoIlSB]{0,2}[OoIlSB][\dOoIlSB]{0,2})\s+(?=\d{12,14}\s+\p{L})/u, '');
+
   // Separa nº do item e código de barras do nome impresso.
   function lerNomeNota(texto) {
-    let t = texto.replace(/\(\s*c[óo]d[^)]*\)?/giu, ' ').replace(/\bV[l1I]\.?\s*Total\b.*$/i, ' ').trim();
+    let t = limparCodigo(texto).replace(/\(\s*c[óo]d[^)]*\)?/giu, ' ').replace(/\bV[l1I]\.?\s*Total\b.*$/i, ' ').trim();
     let numero = null;
     let codigo = false;
     const n = /^[#*]?\s*(\d{1,3})[\s.)-]+(?=\S)/.exec(t);
