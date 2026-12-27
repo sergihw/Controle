@@ -6,8 +6,10 @@
 
   const BASE = new URL('ocr/', document.currentScript?.src || document.baseURI).href;
   const MAX_AREA = 5e6;        // pixels; bem abaixo do limite de canvas do iOS (16,7 milhões)
-  const MAX_LADO = 4000;
+  const MAX_AREA_FINAL = 7e6;  // recorte da nota já ampliado
+  const MAX_LADO = 7000;
   const LARGURA_MIN = 1100;    // fotos pequenas são ampliadas até aqui (no máximo 2x)
+  const ALTURA_LETRA = 28;     // altura da maiúscula, em pixels, que o OCR lê melhor
   const SEM_SINAL = 90000;     // ms sem nenhum progresso => desiste
 
   let atual = null;            // leitura em andamento
@@ -63,29 +65,32 @@
   /* ---------- imagem ---------- */
 
   // <img> aplica a orientação EXIF da câmera e, no Safari, também abre HEIC.
-  async function abrirCinza(arquivo) {
-    const url = URL.createObjectURL(arquivo);
-    const img = new Image();
-    const tela = document.createElement('canvas');
+  async function abrirFoto(arquivo) {
+    const img = new Image(), url = URL.createObjectURL(arquivo);
+    img.soltar = () => { img.onload = img.onerror = null; img.removeAttribute('src'); URL.revokeObjectURL(url); };
     try {
       await new Promise((ok, falha) => {
         img.onload = ok;
         img.onerror = () => falha(erro('imagem', 'Não consegui abrir esta imagem. Tente tirar outra foto.'));
         img.src = url;
       });
-      const W = img.naturalWidth, H = img.naturalHeight;
-      if (W < 50 || H < 50) throw erro('imagem', 'Esta imagem é pequena demais para ler.');
-      const menor = Math.min(W, H);
-      let k = menor < LARGURA_MIN ? Math.min(2, LARGURA_MIN / menor) : 1;
-      k = Math.min(k, Math.sqrt(MAX_AREA / (W * H)), MAX_LADO / Math.max(W, H));
-      const w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k));
+      if (img.naturalWidth < 50 || img.naturalHeight < 50) throw erro('imagem', 'Esta imagem é pequena demais para ler.');
+      return img;
+    } catch (e) { img.soltar(); throw e; }
+  }
+
+  // Desenha num canvas w x h (posicionar ajusta o contexto) e devolve só os tons de cinza.
+  function emCinza(img, w, h, posicionar) {
+    const tela = document.createElement('canvas');
+    try {
       tela.width = w; tela.height = h;
       const ctx = tela.getContext('2d', { willReadFrequently: true });
       if (!ctx) throw erro('memoria', 'Faltou memória para abrir a foto. Feche outras abas e tente de novo.');
       ctx.fillStyle = '#fff';
       ctx.fillRect(0, 0, w, h);
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(img, 0, 0, w, h);
+      posicionar(ctx);
+      ctx.drawImage(img, 0, 0);
       const px = new Uint8Array(w * h);
       // Em faixas, para não duplicar a imagem inteira em RGBA na memória.
       for (let y = 0; y < h; y += 256) {
@@ -94,12 +99,14 @@
         for (let i = 0, o = y * w; i < d.length; i += 4) px[o++] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
       }
       return { px, w, h };
-    } finally {
-      tela.width = tela.height = 0;   // o Safari só devolve a memória do canvas assim
-      img.onload = img.onerror = null;
-      img.removeAttribute('src');
-      URL.revokeObjectURL(url);
-    }
+    } finally { tela.width = tela.height = 0; }   // o Safari só devolve a memória do canvas assim
+  }
+
+  function fotoInteira(img) {
+    const W = img.naturalWidth, H = img.naturalHeight, menor = Math.min(W, H);
+    let k = menor < LARGURA_MIN ? Math.min(2, LARGURA_MIN / menor) : 1;
+    k = Math.min(k, Math.sqrt(MAX_AREA / (W * H)), MAX_LADO / Math.max(W, H));
+    return { ...emCinza(img, Math.max(1, Math.round(W * k)), Math.max(1, Math.round(H * k)), c => c.scale(k, k)), k };
   }
 
   // Valor (0..255) abaixo do qual está a fração f do histograma.
@@ -174,7 +181,7 @@
   }
 
   // Apaga a mesa que sobra nos blocos da borda: em cada linha, de fora para dentro,
-  // até encontrar uma sequência de pixels claros (o papel).
+  // até encontrar uma sequência de pixels claros (o papel). Devolve onde o papel começa e acaba em cada linha.
   function apararBorda({ px, w, h }, { ini, fim }, { g, gw, lado }) {
     const CLAROS = 8, FOLGA = 3;
     const varrer = (o, passo, n, corte) => {
@@ -182,25 +189,28 @@
       for (; i < n && claros < CLAROS; i++) claros = px[o + i * passo] >= corte ? claros + 1 : 0;
       const ate = claros < CLAROS ? n : Math.min(n, i - CLAROS + FOLGA);
       for (let j = 0; j < ate; j++) px[o + j * passo] = 255;
+      return ate;
     };
+    const esq = new Int32Array(h).fill(w), dir = new Int32Array(h).fill(-1);
     for (let y = 0; y < h; y++) {
       const b = (y / lado) | 0, l = y * w;
       if (fim[b] < 0) { px.fill(255, l, l + w); continue; }
       const a = Math.max(0, ini[b] - 1) * lado, z = Math.min(w, (fim[b] + 2) * lado);
       px.fill(255, l, l + a); px.fill(255, l + z, l + w);
-      varrer(l + a, 1, z - a, g[b * gw + ini[b]] * 0.78);
-      varrer(l + z - 1, -1, z - a, g[b * gw + fim[b]] * 0.78);
+      esq[y] = a + varrer(l + a, 1, z - a, g[b * gw + ini[b]] * 0.78);
+      dir[y] = z - 1 - varrer(l + z - 1, -1, z - a, g[b * gw + fim[b]] * 0.78);
     }
+    return { esq, dir };
   }
 
   // Papel vira branco e a tinta, preta, mesmo em nota desbotada.
-  async function limpar(im) {
+  async function limpar(im, semRecorte) {
     const { px, w, h } = im;
     tirarGranulado(im);
     const fundo = fundoLocal(im);
     const papel = acharPapel(fundo);
     const { g, gw, gh, lado } = fundo;
-    if (papel) apararBorda(im, papel, fundo);
+    const bordas = papel && !semRecorte ? apararBorda(im, papel, fundo) : null;
     if (papel) {
       // Fora do papel usa o tom da borda mais próxima dele, para a borda não virar um risco.
       for (let y = 0; y < gh; y++) {
@@ -224,12 +234,12 @@
       }
       if (y % 512 === 511) await respirar();
     }
-    const preto = Math.min(190, percentil(hist, n, 0.02));
+    const preto = Math.min(190, percentil(hist, n, 0.005));
     const branco = Math.max(preto + 30, 240);
     const tab = new Uint8Array(256);
     for (let i = 0; i < 256; i++) tab[i] = limitar(Math.round((i - preto) * 255 / (branco - preto)), 0, 255);
     for (let i = 0; i < px.length; i++) px[i] = tab[px[i]];
-    return recortar(im);
+    return semRecorte ? im : { ...recortar(im), bordas };
   }
 
   // Tira as margens brancas (menos área para ler) e deixa uma folga.
@@ -247,7 +257,7 @@
     const m = 24, nw = x1 - x0 + 1 + 2 * m, nh = y1 - y0 + 1 + 2 * m;
     const s = new Uint8Array(nw * nh).fill(255);
     for (let y = y0; y <= y1; y++) s.set(px.subarray(y * w + x0, y * w + x1 + 1), (y - y0 + m) * nw + m);
-    return { px: s, w: nw, h: nh };
+    return { px: s, w: nw, h: nh, ox: x0 - m, oy: y0 - m };
   }
 
   // Pontos de tinta numa versão reduzida, para medir o alinhamento das linhas.
@@ -291,9 +301,7 @@
       return { ang, max };
     };
     const emPe = await procurar(false), deitada = await procurar(true);
-    // Só ordena as tentativas: quem decide é uma leitura de amostra.
-    const pe = [emPe.ang, emPe.ang + 180], lado = [deitada.ang + 90, deitada.ang + 270];
-    return deitada.max > emPe.max ? [lado[0], lado[1], ...pe] : [pe[0], ...lado, pe[1]];
+    return [emPe.ang, deitada.ang + 90];
   }
 
   // Gira `graus` (sentido que endireita o texto) com interpolação e fundo branco.
@@ -376,12 +384,128 @@
     }
   }
 
-  // Quadrado do meio da imagem, com no máximo 800 px de lado.
-  function amostra({ px, w, h }) {
-    const nw = Math.min(800, w), nh = Math.min(800, h), x = (w - nw) >> 1, y = (h - nh) >> 1;
-    const d = new Uint8Array(nw * nh);
-    for (let i = 0; i < nh; i++) d.set(px.subarray((y + i) * w + x, (y + i) * w + x + nw), i * nw);
+  // Acha onde está o texto: letras são manchas de tamanho parecido, enfileiradas. Azulejo, veio de
+  // madeira e objetos na mesa não formam filas. Devolve a região e a altura típica da letra.
+  function acharTexto({ px, w, h }) {
+    const pai = [], cx0 = [], cx1 = [], cy0 = [], cy1 = [], tinta = [];
+    const raiz = i => { while (pai[i] !== i) i = pai[i] = pai[pai[i]]; return i; };
+    let antes = [];
+    for (let y = 0; y < h; y++) {
+      const agora = [];
+      let p = 0;
+      for (let x = 0, o = y * w; x < w; x++) {
+        if (px[o + x] >= 128) continue;
+        const a = x;
+        while (x < w && px[o + x] < 128) x++;
+        const b = x - 1;
+        let id = -1;
+        while (p < antes.length && antes[p + 1] < a - 1) p += 3;
+        for (let q = p; q < antes.length && antes[q] <= b + 1; q += 3) {
+          const k = raiz(antes[q + 2]);
+          if (id < 0) id = k;
+          else if (k !== id) {
+            pai[k] = id;
+            cx0[id] = Math.min(cx0[id], cx0[k]); cx1[id] = Math.max(cx1[id], cx1[k]);
+            cy0[id] = Math.min(cy0[id], cy0[k]); tinta[id] += tinta[k];
+          }
+        }
+        if (id < 0) { id = pai.length; pai.push(id); cx0.push(a); cx1.push(b); cy0.push(y); cy1.push(y); tinta.push(0); }
+        cx0[id] = Math.min(cx0[id], a); cx1[id] = Math.max(cx1[id], b); cy1[id] = y; tinta[id] += b - a + 1;
+        agora.push(a, b, id);
+      }
+      antes = agora;
+    }
+    const letras = [];
+    for (let i = 0; i < pai.length; i++) {
+      if (pai[i] !== i) continue;
+      const lw = cx1[i] - cx0[i] + 1, lh = cy1[i] - cy0[i] + 1;
+      if (lh < 6 || lh > 120 || lw > lh * 12 || lw < 2 || tinta[i] < lw * lh * 0.12) continue;
+      letras.push({ x0: cx0[i], x1: cx1[i], y0: cy0[i], y1: cy1[i], h: lh });
+    }
+    // Enfileira cada letra com a vizinha da direita, de altura parecida e na mesma linha.
+    // O vão aceita uma vírgula no meio: "57,12" tem de contar como uma palavra só.
+    letras.sort((a, b) => a.x0 - b.x0);
+    const faixas = new Map(), PASSO = 32;
+    const filas = [];
+    for (const l of letras) {
+      const meio = (l.y0 + l.y1) / 2, fx = (meio / PASSO) | 0;
+      let melhor = null;
+      for (let f = fx - 1; f <= fx + 1; f++) for (const fila of faixas.get(f) || []) {
+        const u = fila.ultima, vao = l.x0 - u.x1, alt = Math.max(l.h, u.h);
+        if (vao < -2 || vao > alt * 1.5 || Math.min(l.h, u.h) < alt * 0.55) continue;
+        if (Math.abs(meio - (u.y0 + u.y1) / 2) > alt * 0.35) continue;
+        if (!melhor || vao < l.x0 - melhor.ultima.x1) melhor = fila;
+      }
+      if (!melhor) { melhor = { letras: [] }; filas.push(melhor); }
+      else faixas.set(melhor.fx, faixas.get(melhor.fx).filter(f => f !== melhor));
+      melhor.letras.push(l); melhor.ultima = l; melhor.fx = fx;
+      if (!faixas.has(fx)) faixas.set(fx, []);
+      faixas.get(fx).push(melhor);
+    }
+    const palavras = filas.filter(f => f.letras.length >= 3 || f.letras.some(l => l.x1 - l.x0 > l.h * 2 && l.h > 8));
+    const alturas = palavras.flatMap(f => f.letras.map(l => l.h)).sort((a, b) => a - b);
+    if (alturas.length < 30) return null;
+    const letra = alturas[alturas.length >> 1];
+    // Colunas cobertas por várias palavras; o maior trecho contínuo é a nota.
+    const col = new Int32Array(w + 1), boas = [];
+    for (const f of palavras) {
+      const med = f.letras.map(l => l.h).sort((a, b) => a - b)[f.letras.length >> 1];
+      if (med < letra * 0.6 || med > letra * 1.7) continue;
+      const q = { x0: f.letras[0].x0, x1: f.ultima.x1, y0: Math.min(...f.letras.map(l => l.y0)), y1: Math.max(...f.letras.map(l => l.y1)), n: f.letras.length };
+      boas.push(q); col[q.x0]++; col[q.x1 + 1]--;
+    }
+    let ativo = 0, pico = 0;
+    for (let x = 0; x < w; x++) { ativo += col[x]; col[x] = ativo; if (ativo > pico) pico = ativo; }
+    const minimo = Math.max(2, pico * 0.08), folga = letra * 32;
+    let trecho = null, maior = null;
+    for (let x = 0; x < w; x++) {
+      if (col[x] < minimo) continue;
+      if (!trecho || x - trecho.x1 > folga) trecho = { x0: x, x1: x, n: 0 };
+      trecho.x1 = x; trecho.n += col[x];
+      if (!maior || trecho.n > maior.n) maior = trecho;
+    }
+    if (!maior) return null;
+    const dentro = boas.filter(b => b.x1 >= maior.x0 && b.x0 <= maior.x1);
+    const m = letra * 2;
+    const x0 = Math.max(0, maior.x0 - m), x1 = Math.min(w, maior.x1 + m);
+    const y0 = Math.max(0, Math.min(...dentro.map(b => b.y0)) - m), y1 = Math.min(h, Math.max(...dentro.map(b => b.y1)) + m);
+    return { x: Math.floor(x0), y: Math.floor(y0), w: Math.ceil(x1 - x0), h: Math.ceil(y1 - y0), letra, quantas: dentro.reduce((a, b) => a + b.n, 0) };
+  }
+
+  // Pedaço do meio da região, já na altura de letra boa, para descobrir se está de cabeça para baixo.
+  function amostra({ px, w }, { x, y, w: rw, h: rh, letra }) {
+    const s = limitar(ALTURA_LETRA / letra, 0.4, 3.5), lado = 900 / s;
+    const aw = Math.min(rw, lado), ah = Math.min(rh, lado), ax = x + (rw - aw) / 2, ay = y + (rh - ah) / 2;
+    const nw = Math.floor(aw * s), nh = Math.floor(ah * s), d = new Uint8Array(nw * nh), fim = px.length - w - 2;
+    for (let i = 0; i < nh; i++) for (let j = 0; j < nw; j++) {
+      const fx = ax + j / s, fy = ay + i / s, x0 = fx | 0, y0 = fy | 0, tx = fx - x0, ty = fy - y0, o = Math.min(fim, y0 * w + x0);
+      d[i * nw + j] = (px[o] * (1 - tx) + px[o + 1] * tx) * (1 - ty) + (px[o + w] * (1 - tx) + px[o + w + 1] * tx) * ty;
+    }
     return { px: d, w: nw, h: nh };
+  }
+
+  // Volta à foto original e desenha só a nota, reta e ampliada, sem perder definição no caminho.
+  async function recorteAmpliado(img, im, reta, reg, graus, virada) {
+    const s = Math.min(limitar(ALTURA_LETRA / reg.letra, 0.4, 3.5), Math.sqrt(MAX_AREA_FINAL / (reg.w * reg.h)), MAX_LADO / Math.max(reg.w, reg.h));
+    const w = Math.round(reg.w * s), h = Math.round(reg.h * s), r = graus * Math.PI / 180;
+    const cx = im.ox + im.w / 2, cy = im.oy + im.h / 2;   // centro do giro, na foto reduzida
+    const nova = await limpar(emCinza(img, w, h, c => {
+      if (virada) { c.translate(w, h); c.rotate(Math.PI); }
+      c.scale(s, s);
+      c.translate(reta.w / 2 - reg.x, reta.h / 2 - reg.y);
+      c.rotate(-r);
+      c.translate(-cx, -cy);
+      c.scale(im.k, im.k);
+    }), true);
+    if (im.bordas) {   // apaga a mesa que entrou na folga do recorte
+      const { esq, dir } = im.bordas, cos = Math.cos(r), sen = Math.sin(r);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const u = (virada ? w - x : x) / s + reg.x - reta.w / 2, v = (virada ? h - y : y) / s + reg.y - reta.h / 2;
+        const fx = u * cos - v * sen + cx, fy = (u * sen + v * cos + cy) | 0;
+        if (!(fx >= esq[fy] && fx <= dir[fy])) nova.px[y * w + x] = 255;
+      }
+    }
+    return nova;
   }
 
   // PGM: cinza puro, sem gastar tempo e memória comprimindo PNG.
@@ -398,9 +522,13 @@
       throw erro('suporte', 'Este aparelho não consegue ler a foto. Atualize o iOS ou use a opção de colar o texto.');
 
     avisar(0.01);
-    let im = await ate(abrirCinza(arquivo));
+    const img = await ate(abrirFoto(arquivo));
+    tarefa.soltar = img.soltar;
+    await ate(respirar());
+    let im = fotoInteira(img);
+    const { k } = im;
     avisar(0.05);
-    im = await ate(limpar(im));
+    im = { ...await ate(limpar(im)), k };
     avisar(0.09);
     const angulos = await ate(medirInclinacao(im));
     avisar(0.12);
@@ -431,19 +559,34 @@
     await ate(ocr.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1', user_defined_dpi: '300' }));
 
     const reconhecer = async imagem => (await ate(ocr.recognize(emPgm(imagem), {}, { text: true }))).data;
-    // Descobre para que lado está o texto lendo só um pedaço do meio da nota.
-    const miolo = amostra(im);
-    let certo = { graus: angulos[0], confianca: -1 };
-    faixa = [0.25, 0.25];
+    // Em pé ou deitada? Fica na frente a posição com mais palavras enfileiradas.
+    const posicoes = [];
     for (const graus of angulos) {
-      const d = await reconhecer(await ate(girar(miolo, graus)));
-      const confianca = /[a-zà-ú]{3}|\d{3}/i.test(d.text) ? d.confidence : 0;
-      if (confianca > certo.confianca) certo = { graus, confianca };
-      if (confianca >= 70) break;
+      const reta = await ate(girar(im, graus)), reg = acharTexto(reta);
+      if (reg) posicoes.push({ graus, reta, reg });
+      await ate(respirar());
     }
+    if (!posicoes.length) throw erro('vazio', 'Não encontrei texto na foto. Aproxime a câmera e use boa luz.');
+    posicoes.sort((a, b) => b.reg.quantas - a.reg.quantas);
+    // Lê um pedaço em cada sentido até um sair legível.
+    let certo = null;
+    faixa = [0.25, 0.25];
+    busca: for (const p of posicoes) {
+      const pedaco = amostra(p.reta, p.reg);
+      for (const virada of [false, true]) {
+        if (virada) pedaco.px.reverse();
+        const d = await reconhecer(pedaco);
+        const confianca = /[a-zà-ú]{3}|\d{3}/i.test(d.text) ? d.confidence : 0;
+        if (!certo || confianca > certo.confianca) certo = { ...p, virada, confianca };
+        if (confianca >= 70) break busca;
+      }
+    }
+    posicoes.length = 0;
     avisar(0.3);
     faixa = [0.3, 0.99];
-    im = await ate(girar(im, certo.graus));
+    im = await ate(recorteAmpliado(img, im, certo.reta, certo.reg, certo.graus, certo.virada));
+    certo = null;
+    tarefa.soltar(); tarefa.soltar = null;
     im = await ate(desentortar(im));
     const data = await reconhecer(im);
     im = null;
@@ -474,6 +617,7 @@
     return executar(tarefa, arquivo, avisar).finally(() => {
       tarefa.fim = true;
       clearTimeout(tarefa.vigia);
+      tarefa.soltar?.();
       tarefa.worker?.terminate();      // encerra o worker e devolve toda a memória do OCR
       tarefa.worker = null;
       if (atual === tarefa) atual = null;
