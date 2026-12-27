@@ -385,6 +385,16 @@
     return historico.length === estado.historico.length ? estado : { ...estado, historico };
   }
 
+  const devolver = (lista, x) => (lista.some((y) => y.id === x.id) ? lista : [...lista, x]);
+  function devolverCompra(estado, compra) {
+    const historico = devolver(estado.historico, compra);
+    return historico === estado.historico ? estado : { ...estado, historico };
+  }
+  function devolverLista(estado, lista) {
+    const listas = devolver(estado.listas || [], lista);
+    return listas === estado.listas ? estado : { ...estado, listas };
+  }
+
   // Abre uma lista nova com os itens de uma compra feita, sem preço e sem marcar.
   function usarDeNovo(estado, idCompra, { id, data, novoId } = {}) {
     const compra = estado.historico.find((c) => c.id === idCompra);
@@ -504,6 +514,20 @@
   function removerProduto(estado, k) {
     if (!ler(estado.catalogo, k)) return estado;
     return { ...estado, catalogo: filtrarMapa(estado.catalogo, (c) => c !== k), apelidos: filtrarMapa(estado.apelidos, (_, alvo) => alvo !== k) };
+  }
+
+  // Só os produtos: listas, compras e mercados continuam.
+  const apagarProdutos = (estado) => ({ ...estado, catalogo: {}, apelidos: {} });
+
+  // Junta de novo os produtos de `antes`. O que já existe agora é mais novo e prevalece.
+  function devolverProdutos(estado, antes) {
+    let { catalogo } = estado;
+    for (const [k, velho] of Object.entries(antes.catalogo)) {
+      const p = ler(catalogo, k);
+      if (!p) catalogo = com(catalogo, k, velho);
+      else if (p.un === velho.un) catalogo = com(catalogo, k, { ...p, precos: { ...velho.precos, ...p.precos } });
+    }
+    return { ...estado, catalogo, apelidos: { ...antes.apelidos, ...estado.apelidos } };
   }
 
   function produtos(estado) {
@@ -1065,10 +1089,10 @@
 
   const Mercado = Object.freeze({
     CORREDORES, UNIDADES, novoEstado, normalizar, chave, adivinharCorredor, interpretar, adicionar, editar, alternar, remover,
-    porCorredor, resumo, estimar, finalizar, sugestoes, criarProduto, editarProduto, removerProduto, produtos, marcarProduto,
+    porCorredor, resumo, estimar, finalizar, sugestoes, criarProduto, editarProduto, removerProduto, apagarProdutos, devolverProdutos, produtos, marcarProduto,
     interpretarNota, dadosDaNota, casarNota, importarNota, lerPreco, fmt,
     mercados, renomearMercado, removerMercado, compararProduto, compararLista, acharMercado,
-    novaLista, abrirLista, fecharLista, renomearLista, apagarLista, apagarCompra, usarDeNovo, minhasListas,
+    novaLista, abrirLista, fecharLista, renomearLista, apagarLista, apagarCompra, devolverLista, devolverCompra, usarDeNovo, minhasListas,
   });
   raiz.Mercado = Mercado;
   if (typeof module !== 'undefined' && module.exports) module.exports = Mercado;

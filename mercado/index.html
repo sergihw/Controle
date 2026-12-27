@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="estilo.css?v=4">
+<link rel="stylesheet" href="estilo.css?v=5">
 </head>
 <body>
 <svg width="0" height="0" class="simbolos" aria-hidden="true">
@@ -70,12 +70,15 @@
 
   <div id="tela-produtos" hidden>
     <div id="produtos"></div>
+    <button type="button" class="largo devolver" hidden></button>
+    <button type="button" class="apagar" id="apagar-todos">Apagar todos os produtos</button>
   </div>
 
   <section class="vazio" id="sem-produtos" hidden>
     <h2>Crie seu primeiro produto</h2>
     <button type="button" class="principal largo" data-criar>Criar produto</button>
     <button type="button" class="largo abre-nota">Ler uma nota fiscal</button>
+    <button type="button" class="largo devolver" hidden></button>
   </section>
   <noscript><p class="alerta">Este aplicativo precisa do JavaScript ligado.</p></noscript>
 </main>
@@ -120,6 +123,18 @@
     <footer><p class="erro" id="d-erro" role="alert"></p><p class="feito" id="d-feito" role="status"></p>
       <div class="lado"><button type="button" class="largo" id="d-outro">Salvar e criar outro</button><button type="submit" class="principal largo">Salvar</button></div></footer>
   </form>
+</dialog>
+
+<dialog id="p-apagar" aria-labelledby="t-apagar">
+  <div class="painel">
+    <header><h2 id="t-apagar" tabindex="-1" autofocus></h2><button type="button" class="redondo" data-fechar aria-label="Fechar"><svg aria-hidden="true"><use href="#i-x"/></svg></button></header>
+    <div class="miolo">
+      <p>Os preços guardados vão junto. Suas listas e compras feitas continuam.</p>
+      <p class="ajuda">Você pode trazer tudo de volta por 30 dias, em Meus produtos.</p>
+      <p class="erro" id="a-erro" role="alert"></p>
+      <div class="lado"><button type="button" class="largo" id="a-nao">Cancelar</button><button type="button" class="principal largo" id="a-sim">Apagar todos</button></div>
+    </div>
+  </div>
 </dialog>
 
 <dialog id="p-editar" aria-labelledby="t-editar">
@@ -227,6 +242,11 @@
         <div id="m-lista"></div>
         <p class="ajuda" id="m-estado" role="status"></p>
       </section>
+      <section class="bloco" id="x-bloco" hidden>
+        <h3>Compras apagadas</h3>
+        <p>Ficam aqui por 30 dias.</p>
+        <ul class="precos" id="x-lista"></ul>
+      </section>
       <section class="bloco">
         <h3>Backup</h3>
         <p>Seus dados ficam só neste aparelho. Guarde uma cópia nas Notas.</p>
@@ -249,8 +269,8 @@
   </div>
 </dialog>
 
-<script src="logica.js?v=4"></script>
-<script src="nota.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="logica.js?v=5"></script>
+<script src="nota.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
