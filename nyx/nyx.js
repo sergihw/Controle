@@ -121,7 +121,10 @@ function laco(t){raf=requestAnimationFrame(laco);
  if(caiu){caiu.v+=1900*dt;caiu.y-=caiu.v*dt;if(caiu.y<=0){const f=Math.min(1,caiu.v/700);caiu=null;alvoY=0;st.sqv-=4.5*f;st.Vv+=60*f;poeira()}else alvoY=caiu.y}
  if(pronto&&!noBat)desenha();
  poeRoot();
- const alt=(st.y+alvoY)/60;sombra.style.transform=`scale(${clamp(1-alt*.35,.45,1)*(P[st.pose].l?1.5:1)})`;sombra.style.opacity=noBat?0:clamp(.55-alt*.3,.12,.55);}
+ // sombra: fica no chão (desconta a altura do pulo), encolhe e clareia quando ela sobe, e segue a largura da pose
+ const pz=P[st.pose],alt=clamp((st.y+alvoY)/90,0,1),lg=(pz.l?1.62:pz.s?1.36:.96)*(2-st.sq);larg+=(lg-larg)*Math.min(1,dt*14);
+ sombra.style.transform=`translate(${(st.dx+st.V*.12).toFixed(1)}px,${alvoY.toFixed(1)}px) scale(${(larg*(1-alt*.45)).toFixed(3)},${(1-alt*.4).toFixed(3)})`;sombra.style.opacity=noBat?(.35*(1-alt*.7)).toFixed(2):(.95-alt*.6).toFixed(2);}
+let larg=1;
 function poeRoot(){root.style.transform=`translate3d(${(st.x-root.offsetWidth/2).toFixed(1)}px,${(-alvoY).toFixed(1)}px,0)`}
 const lim=()=>{const w=innerWidth,m=Math.min(w,560)/2;return[w/2-m+84,w/2+m-84]};
 const casa=()=>lim()[1];
@@ -171,7 +174,8 @@ async function voa(W,xf,altura=120){if(calma){st.x=xf;return}while(caiu)await W(
  while(true){const q=Math.min(1,(performance.now()-t0)/D),e=q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2;if(voo!==meu)throw PARE;
   st.x=x0+(xf-x0)*e+S(q*Math.PI*4)*Math.min(14,d*.08);alvoY=S(q*Math.PI)*altura+S(q*19)*7*(1-q);if(q>=1)break;await W(12)}
  alvoY=0;st.x=xf;lado=xf>innerWidth/2?1:0;voo=null;nuvem();mostraBat(false);st.sq=.7;st.sqt=1;st.Vv+=50}
-async function gira(W){for(const f of[.72,.34,-.34,-.72,-1,-.72,-.34,.34,.72,1]){st.flip=f;await W(32)}st.flip=1}
+/* dancinha: troca de pose no ritmo, sempre de frente (nunca vira de lado: o desenho é plano) */
+async function danca(W){for(const p of['happy','laugh','happy','party']){await pose(p,W);await pula(W,12);await W(260)}}
 
 const FALA={oi:()=>{const h=new Date().getHours();return pick(h<12&&h>=5?['Bom dia... que sol forte!','Bom dia! Dormi no caixão hoje.']:h<18&&h>=12?['Boa tarde! Bora ver as contas?','Oi! Cheguei voando.']:['Boa noite! Minha hora preferida.','Boa noite! Tô acordadíssima.'])},
  n:['Bora economizar!','Tô de olho na fatura, hein.','Seu cofre tá bem guardado comigo.','Prometo não morder o seu saldo.','Um real de cada vez.','Quer um gole? É suco, juro.'],
@@ -191,7 +195,7 @@ const ACOES={
  conta:[2,async W=>{await pose('coins',W);for(let i=0;i<4;i++){await W(1100);solta('coin',-6,62,{dy:-34,g:24,r:200,s:14,ms:900})}await pose('happy',W);brilhos(4);await W(1300)}],
  aceno:[1,async W=>{await pose('wave',W);solta('lines',MX,118,{fica:1,s:24,ms:1100});await W(2200)}],
  pulinhos:[2,async W=>{await pose('happy',W);await W(300);await pula(W,22);await W(120);await pula(W,30);await W(900)}],
- giro:[2,async W=>{await pose('stand',W);await W(500);await gira(W);await gira(W);await pose('love',W);brilhos(4);await W(1700)}],
+ danca:[2,async W=>{await danca(W);await pose('love',W);brilhos(4);await W(1700)}],
  pisca:[2,async W=>{await pose('thumb',W);solta('spark',PX,96,{fica:1,s:24,d:250,ms:900});await W(2000)}],
  espreguica:[1,async W=>{await pose('yawn',W);await W(2400)}],
  passeio:[3,async W=>{const[a,b]=lim();await pose('stand',W);await W(300);await voa(W,st.x>(a+b)/2?a:(a+b)/2,R(90,170));await pose('wave',W);await W(1900);await pose(pick(['juice','phone','sit','hug']),W);await W(R(5000,8000));await voa(W,b,R(90,170));await pose('happy',W);await W(1200)}]};
@@ -216,7 +220,7 @@ const EV={
  caro:async W=>{await pose('shock',W);solta('bang',44,122,{fica:1,s:30,ms:1500});fala(pick(FALA.caro));await W(1900);await pose('wallet',W);solta('scrib',38,126,{fica:1,s:26,ms:1500});await W(2300)},
  aperto:async W=>{await pose('worry',W);solta('drop',-34,128,{fica:1,s:17,ms:1200});fala(pick(FALA.aperto));await W(1500);await pose('cry',W);for(let i=0;i<3;i++){lagrimas();await W(620)}},
  acorda:async W=>{await pose('yawn',W);solta('lines',44,104,{fica:1,s:26,ms:1300});await W(2300);await pose('stand',W);await W(500);await pula(W,28);await pose('wave',W);await W(1800)},
- cutuca:async W=>{const r=Math.random();fala(pick(humor==='worry'?FALA.worry:FALA.n));if(r<.34){await pose('laugh',W);brilhos(3);await W(1700)}else if(r<.6){await pose('love',W);coracoes(5);await W(2100)}else if(r<.8){await pose('happy',W);await pula(W,30);await W(700)}else{await pose('stand',W);await gira(W);await pose('thumb',W);brilhos(3);await W(1300)}},
+ cutuca:async W=>{const r=Math.random();fala(pick(humor==='worry'?FALA.worry:FALA.n));if(r<.34){await pose('laugh',W);brilhos(3);await W(1700)}else if(r<.6){await pose('love',W);coracoes(5);await W(2100)}else if(r<.8){await pose('happy',W);await pula(W,30);await W(700)}else{await pose('happy',W);await pula(W,16);await pose('thumb',W);brilhos(3);await W(1300)}},
  bravo:async W=>{await pose('angry',W);solta('anger',42,124,{fica:1,s:28,ms:1900});fala(pick(FALA.bravo));await W(2300)},
  mexe:async W=>{poeP('sleep');st.sqv+=2.2;await W(700)},
  troca:async W=>{await pose(pick(['happy','stand','thumb']),W);await pula(W,20);await W(900)}};
@@ -224,7 +228,7 @@ const CHEGADA=async W=>{const b=casa();st.x=b;alvoY=0;if(calma){await pose('stan
   mostraBat(true);const meu=voo={};eu.classList.add('vira');const x0=-60,y0=innerHeight*.45,t0=performance.now(),D=1700;st.x=x0;
   while(true){const q=Math.min(1,(performance.now()-t0)/D),e=1-Math.pow(1-q,2);if(voo!==meu)throw PARE;st.x=x0+(b-x0)*e;alvoY=y0*(1-e)*(1-q*.2)+S(q*17)*16*(1-q);eu.classList.toggle('vira',false);if(q>=1)break;await W(12)}
   voo=null;alvoY=0;lado=1;nuvem();mostraBat(false);poeP('happy');st.sq=.68;await W(500);if(humor==='sleep')return;await pose('wave',W);solta('lines',MX,118,{fica:1,s:24,ms:1100});fala(FALA.oi(),3000);await W(2500);if(E.depoisDeChegar)await E.depoisDeChegar(W,{pose,coracoes,solta})};
-if(E.acoes){const x=E.acoes({pose,pula,gira,voa,fala,solta,coracoes,brilhos,moedas,lagrimas,pick,R,st,lim,FALA,humor:()=>humor});for(const k of x.tira||[])delete ACOES[k];Object.assign(ACOES,x.ACOES);Object.assign(TRISTE,x.TRISTE);Object.assign(EV,x.EV)}
+if(E.acoes){const x=E.acoes({pose,pula,voa,fala,solta,coracoes,brilhos,moedas,lagrimas,pick,R,st,lim,FALA,humor:()=>humor});for(const k of x.tira||[])delete ACOES[k];Object.assign(ACOES,x.ACOES);Object.assign(TRISTE,x.TRISTE);Object.assign(EV,x.EV)}
 let chegou=false;function chega(f){if(!ligada||!pronto&&!falhou)return;if(chegou&&!f)return;chegou=true;roda(async W=>{await CHEGADA(W);if(humor==='sleep')await adormece(W)},2)}
 
 /* ---------- tocar e arrastar ---------- */
