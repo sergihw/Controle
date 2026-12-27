@@ -292,7 +292,7 @@ function avisar(texto, antes) {
   mostrarDesfazer(null);
   if (!texto) return;
   $('aviso').append(el('div', null, el('span', null, texto), antes && el('button', { type: 'button', onclick: () => desfazer(antes) }, 'Desfazer')));
-  relogioAviso = setTimeout(() => avisar(''), antes ? 5000 : 3500);
+  relogioAviso = setTimeout(() => avisar(''), antes ? 8000 : 3500);
 }
 /* Ao marcar itens em sequência, o Desfazer entra só no lugar da aba em que já se está: nada se mexe na tela. */
 let antesDaMarca = null;
@@ -377,14 +377,47 @@ function copiarLista(idCompra) {
   avisar('Lista copiada', antes);
 }
 
+/* ---------- compras e listas apagadas ---------- */
+/* Cada uma fica 30 dias no aparelho, para voltar por Ajustes depois que o Desfazer some. */
+const LIXEIRA = 'mercado-lixeira', VALIDADE = 30 * 864e5;
+/* Passa pela mesma conferência dos dados do app; o que não servir é ignorado. */
+function lixeira() {
+  try {
+    return JSON.parse(localStorage.getItem(LIXEIRA)).filter(x => Date.now() - x.quando < VALIDADE).flatMap(({ quando, compra, lista }) => {
+      const e = M.normalizar({ ...M.novoEstado(), historico: compra ? [compra] : [], listas: lista ? [lista] : [] }, hoje());
+      const c = e.historico[0], l = e.listas[0];
+      if (c && !estado.historico.some(h => h.id === c.id)) return [{ quando, compra: c }];
+      if (l && !estado.listas.some(a => a.id === l.id)) return [{ quando, lista: l }];
+      return [];
+    });
+  } catch (e) { return []; }
+}
+function gravarLixeira(x) { try { localStorage.setItem(LIXEIRA, JSON.stringify(x)); } catch (e) { /* resta o Desfazer */ } }
+function desenharLixeira() {
+  const x = lixeira();
+  $('x-bloco').hidden = !x.length;
+  $('x-lista').replaceChildren(...x.map(({ compra: c, lista: l }) => {
+    const d = c || l, detalhe = c ? (c.total ? dinheiro(c.total) : plural(c.itens.length, 'item', 'itens')) : 'Em aberto, ' + plural(l.itens.length, 'item', 'itens');
+    return el('li', null, el('span', null, nomeDe(d), el('small', null, detalhe)), el('button', { type: 'button', 'aria-label': 'Trazer de volta ' + nomeDe(d), onclick: () => {
+      $('p-ajustes').close();
+      estado = c ? M.devolverCompra(estado, c) : M.devolverLista(estado, l);
+      salvar();
+      gravarLixeira(lixeira());
+      ir('inicio');
+      avisar(c ? 'Compra de volta' : 'Lista de volta');
+    } }, 'Trazer de volta'));
+  }));
+}
+
 /* ---------- compra feita ---------- */
 function desenharCompra(c) {
   $('tela-compra').replaceChildren(
     el('p', { class: 'total-feita' }, el('span', null, c.mercado || 'Total'), c.total ? valorGrande(el('strong'), c.total) : null),
     el('ul', { class: 'grupo feita' }, ...c.itens.map(i => el('li', null, el('span', null, i.nome, mostraQtd(i) && el('span', { class: 'qtd' }, quantidade(i))), el('span', null, i.preco != null ? so(i.preco) : '')))),
     el('button', { type: 'button', class: 'apagar', onclick: () => {
-      const antes = agora();
+      const antes = agora(), lixo = lixeira();
       estado = M.apagarCompra(estado, c.id);
+      gravarLixeira([{ quando: Date.now(), compra: c }, ...lixo]);
       salvar();
       ir('inicio');
       avisar('Compra apagada', antes);
@@ -408,7 +441,9 @@ $('f-lista').addEventListener('submit', e => {
 $('l-apagar').addEventListener('click', () => {
   const antes = agora();
   $('p-lista').close();
-  estado = M.apagarLista(estado, estado.atual);
+  const id = estado.atual, lixo = lixeira(), guardada = M.fecharLista(estado).listas.find(l => l.id === id);
+  estado = M.apagarLista(estado, id);
+  if (guardada?.itens.length) gravarLixeira([{ quando: Date.now(), lista: guardada }, ...lixo]);
   salvar();
   ir('inicio');
   avisar('Lista apagada', antes);
@@ -497,6 +532,7 @@ function desenhar(destaque) {
   $('sem-preco').textContent = r.semEstimativa ? plural(r.semEstimativa, 'item', 'itens') + ' sem preço' : '';
   $('contagem').textContent = r.pegos + ' de ' + r.total;
 
+  if (emProdutos || !tem) desenharApagados();
   if (emProdutos) desenharProdutos();
   desenharFichas();
 
@@ -513,6 +549,8 @@ function desenhar(destaque) {
 function desenharProdutos() {
   const k = M.chave($('busca').value), achados = M.produtos(estado).filter(p => p.chave.includes(k));
   const texto = arruma($('busca').value);
+  /* Durante a busca, "todos" poderia parecer só os encontrados. */
+  $('apagar-todos').hidden = !!texto || achados.length < 2;
   $('produtos').replaceChildren(...(achados.length ? [el('ul', { class: 'grupo' }, ...achados.map(linhaProduto))]
     : texto ? [el('p', { class: 'nada' }, 'Nenhum produto com “' + texto + '”.'),
       el('button', { type: 'button', class: 'principal largo', onclick: () => abrirProduto(null, texto) }, 'Criar esse produto')] : []));
@@ -649,6 +687,53 @@ $('d-apagar').addEventListener('click', () => {
   $('p-produto').close();
   mudar(M.removerProduto(estado, p.chave));
   avisar(p.nome + ' foi apagado', antes);
+});
+/* ---------- apagar todos os produtos ---------- */
+/* Além do Desfazer, que some logo, uma cópia fica no aparelho por 30 dias. */
+const APAGADOS = 'mercado-apagados';
+function apagados() {
+  try {
+    const x = JSON.parse(localStorage.getItem(APAGADOS));
+    return x && Date.now() - x.quando < VALIDADE ? M.normalizar(x.estado, hoje()) : null;
+  } catch (e) { return null; }
+}
+function esquecerApagados() { try { localStorage.removeItem(APAGADOS); } catch (e) { /* vence sozinha */ } }
+function desenharApagados() {
+  const antes = apagados(), n = antes ? Object.keys(antes.catalogo).filter(k => !Object.hasOwn(estado.catalogo, k)).length : 0;
+  if (!n) esquecerApagados();
+  for (const b of document.querySelectorAll('.devolver')) {
+    b.hidden = !n;
+    b.textContent = n === 1 ? 'Trazer de volta o produto apagado' : 'Trazer de volta os ' + n + ' apagados';
+  }
+}
+$('apagar-todos').addEventListener('click', () => {
+  $('t-apagar').textContent = 'Apagar os ' + Object.keys(estado.catalogo).length + ' produtos?';
+  $('a-erro').textContent = '';
+  abrirPainel($('p-apagar'));
+  ignorarToques();
+});
+$('a-nao').addEventListener('click', () => $('p-apagar').close());
+$('a-sim').addEventListener('click', () => {
+  const antes = agora(), n = Object.keys(estado.catalogo).length;
+  /* Apagar de novo dentro do prazo não perde o que ainda podia voltar. */
+  const velhos = apagados(), guardar = velhos ? M.devolverProdutos(estado, velhos) : estado;
+  try {
+    localStorage.setItem(APAGADOS, JSON.stringify({ quando: Date.now(), estado: { ...M.novoEstado(), catalogo: guardar.catalogo, apelidos: guardar.apelidos, mercados: guardar.mercados } }));
+  } catch (e) {
+    $('a-erro').textContent = 'Não consegui guardar a cópia para trazer de volta. Nada foi apagado.';
+    return;
+  }
+  $('p-apagar').close();
+  mudar(M.apagarProdutos(estado));
+  scrollTo(0, 0);
+  avisar(plural(n, 'produto apagado', 'produtos apagados'), antes);
+});
+for (const b of document.querySelectorAll('.devolver')) b.addEventListener('click', () => {
+  const velhos = apagados();
+  if (!velhos) return desenhar();
+  mudar(M.devolverProdutos(estado, velhos));
+  scrollTo(0, 0);
+  avisar('Produtos de volta');
 });
 for (const b of document.querySelectorAll('[data-criar]')) b.addEventListener('click', () => abrirProduto(null));
 
@@ -982,6 +1067,7 @@ $('abrir-ajustes').addEventListener('click', () => {
   $('b-texto').hidden = true;
   document.querySelector(`#tema [value=${estado.cfg.tema}]`).checked = true;
   desenharMercados();
+  desenharLixeira();
   $('b-recuperar').hidden = dadosVelhos() === null;
   abrirPainel($('p-ajustes'));
 });

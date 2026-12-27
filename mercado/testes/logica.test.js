@@ -182,6 +182,35 @@ test('código de barras com barra ou colchete no meio não gruda no nome', () =>
   assert.equal(M.interpretarNota('CREAM 1/2 SAL\n  2 UN x 3,00   6,00')[0].nome, 'CREAM 1/2 SAL');
 });
 
+test('apagarProdutos e devolverProdutos', () => {
+  const e = encadear(M.novoEstado(), (s) => M.criarProduto(s, { nome: 'Pão', preco: 100, data: DATA }), (s) => M.importarNota(s, [linhaNota()], { registrarCompra: true, data: DATA, id: 'h', mercado: 'Alfa' }), (s) => M.marcarProduto(s, 'leite', () => 'x'));
+  const vazio = congelar(M.apagarProdutos(e));
+  assert.deepEqual([vazio.catalogo, vazio.apelidos], [{}, {}]);
+  assert.deepEqual([vazio.itens, vazio.listas, vazio.historico, vazio.mercados], [e.itens, e.listas, e.historico, e.mercados]);
+  assert.deepEqual(M.devolverProdutos(vazio, e), e);
+  // o que foi criado depois vale mais que o antigo, sem perder os preços dos outros mercados
+  const depois = encadear(vazio, (s) => M.importarNota(s, [linhaNota({ precoUn: 700, total: 700, qtd: 1 })], { data: DATA, mercado: 'Beta' }), (s) => M.criarProduto(s, { nome: 'Uva' }));
+  const f = congelar(M.devolverProdutos(depois, e));
+  assert.deepEqual(Object.keys(f.catalogo).sort(), ['leite', 'pao', 'uva']);
+  assert.equal(f.catalogo.leite.ultimoPreco, 700);
+  assert.deepEqual(Object.keys(f.catalogo.leite.precos).sort(), ['alfa', 'beta']);
+  assert.equal(f.catalogo.pao.ultimoPreco, 100);
+  assert.equal(f.apelidos.lte, 'leite');
+  // em outra unidade, o preço antigo não se mistura
+  const emKg = congelar(M.criarProduto(vazio, { nome: 'Leite', un: 'kg' }));
+  assert.deepEqual(M.devolverProdutos(emKg, e).catalogo.leite, emKg.catalogo.leite);
+});
+
+test('devolverCompra e devolverLista', () => {
+  const e = encadear(M.novoEstado(), (s) => M.importarNota(s, [linhaNota()], { registrarCompra: true, data: DATA, id: 'h' }), (s) => M.novaLista(s, { id: 'l', data: DATA }), (s) => M.marcarProduto(s, 'leite', () => 'x'), (s) => M.fecharLista(s));
+  const semCompra = congelar(M.apagarCompra(e, 'h'));
+  assert.deepEqual(M.devolverCompra(semCompra, e.historico[0]), e);
+  assert.equal(M.devolverCompra(e, e.historico[0]), e);
+  const semLista = congelar(M.apagarLista(e, 'l'));
+  assert.deepEqual(M.devolverLista(semLista, e.listas[0]), e);
+  assert.equal(M.devolverLista(e, e.listas[0]), e);
+});
+
 test('produtos e marcarProduto', () => {
   let e = ['Uva', 'Água', 'banana', 'Ácido'].reduce((s, nome) => congelar(M.criarProduto(s, { nome })), congelar(M.novoEstado()));
   assert.deepEqual(M.produtos(e).map((p) => p.nome), ['Ácido', 'Água', 'Banana', 'Uva']);

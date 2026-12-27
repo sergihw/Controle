@@ -132,7 +132,8 @@ h1{flex:1;font:600 clamp(24px,7.7vw,30px)/1.25 var(--numero);letter-spacing:-.02
 .feita{margin-top:14px}
 .feita li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px;padding:6px 0;overflow-wrap:anywhere}
 .feita li>span:last-child{flex:none}
-#tela-compra .apagar{margin-top:20px}
+#tela-compra .apagar,#apagar-todos,#tela-produtos .devolver{margin-top:20px}
+#p-apagar .lado{margin-top:16px}
 
 .vazio{text-align:center;padding:16vh 8px 20px}
 .vazio h2{font:600 24px/1.25 var(--numero);letter-spacing:-.018em;text-wrap:balance}
@@ -296,6 +297,9 @@ progress::-webkit-progress-value{background:var(--ink)}
 .precos .melhor{color:var(--ink)}
 .precos .melhor :is(span,strong){font-weight:600}
 #d-mercados .precos strong{color:var(--ink)}
+#x-lista li{color:var(--ink)}
+#x-lista small{display:block;color:var(--mut)}
+#x-lista button{background:none;padding:0;min-height:44px;font-weight:500}
 .mercado-linha{display:flex;gap:8px;margin-top:8px}
 .mercado-linha input{flex:1;min-height:48px;padding:0 14px}
 .mercado-linha button{color:var(--neg);background:none;padding:0 8px;font-weight:500}
