@@ -2,7 +2,8 @@
 (() => {
 'use strict';
 const M = globalThis.Mercado;
-const CHAVE = 'mercado-v1', RECUPERAR = 'mercado-v1-recuperar';
+/* A v3 grava em chave própria. As da v1/v2 são só lidas: o código antigo, se abrir pelo cache, não conhece as listas. */
+const CHAVE = 'mercado-v3', RECUPERAR = 'mercado-v3-recuperar', ANTIGA = 'mercado-v1', RECUPERAR_ANTIGA = 'mercado-v1-recuperar';
 const $ = id => document.getElementById(id);
 
 /* Monta elementos sem innerHTML: texto do usuário entra sempre como texto. */
@@ -39,31 +40,46 @@ const precoDe = t => t.trim() ? M.lerPreco(t) ?? undefined : null;
 const POR = { un: 'a unidade', kg: 'o kg', g: 'o grama', L: 'o litro', ml: 'o ml', pct: 'o pacote', cx: 'a caixa', dz: 'a dúzia' };
 const iso = d => { const dois = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + dois(d.getMonth() + 1) + '-' + dois(d.getDate()); };
 const hoje = () => iso(new Date());
-function dataPorExtenso(texto) {
+/* "27 de dezembro"; de outro ano, com o ano. */
+function dataCurta(texto) {
   const [a, m, d] = String(texto).split('-').map(Number), data = new Date(a, m - 1, d);
-  if (isNaN(data)) return String(texto);
-  const t = data.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'long', year: a === new Date().getFullYear() ? undefined : 'numeric' });
-  return t[0].toUpperCase() + t.slice(1);
+  return isNaN(data) ? String(texto) : data.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: a === new Date().getFullYear() ? undefined : 'numeric' });
 }
+const nomeDe = l => l.nome || (l.data ? dataCurta(l.data) : 'Lista sem data');
+
+/* Por um instante, ignora toques: o segundo de um toque duplo ou o fim de um puxão cairia no que acabou de aparecer.
+   Botão de enviar passa: o Enter do teclado chega como toque nele. */
+let surdoAte = 0;
+const ignorarToques = () => { surdoAte = performance.now() + 450; };
+addEventListener('click', e => {
+  if (performance.now() < surdoAte && !e.target.closest('.engrenagem,[type=submit]')) { e.preventDefault(); e.stopPropagation(); }
+}, true);
 
 /* ---------- guardar e abrir ---------- */
 let estado = M.novoEstado();
+const campo = $('novo');
+const instalado = !/iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 
 function alerta(texto) { $('alerta').textContent = texto; $('alerta').hidden = !texto; }
 
+/* Devolve true quando os dados vieram da chave antiga e ainda precisam ser gravados na nova. */
 function abrir() {
-  let bruto = null;
-  try { bruto = localStorage.getItem(CHAVE); } catch (e) {
+  let bruto = null, migra = false;
+  try {
+    bruto = localStorage.getItem(CHAVE);
+    if (bruto === null) { bruto = localStorage.getItem(ANTIGA); migra = bruto !== null; }
+  } catch (e) {
     alerta('Este navegador não deixa guardar a lista. O que você escrever some ao fechar.');
-    return;
+    return false;
   }
   estado = M.novoEstado();
-  if (bruto === null) return;
-  try { estado = M.normalizar(JSON.parse(bruto)); } catch (e) {
+  if (bruto === null) return false;
+  try { estado = M.normalizar(JSON.parse(bruto), hoje()); return migra; } catch (e) {
     try {
       localStorage.setItem(RECUPERAR, bruto);
       alerta('Não consegui abrir os dados salvos. Guardei uma cópia deles, que você pode copiar em Ajustes.');
     } catch (e2) { alerta('Não consegui abrir os dados salvos.'); }
+    return false;
   }
 }
 
@@ -87,36 +103,143 @@ function mudar(novo, destaque) {
   desenhar(destaque);
 }
 
-/* Aviso com desfazer: volta o estado inteiro, então some na próxima mudança. */
+/* Desfazer volta o estado inteiro e a tela. Toda mudança e toda troca de tela retira o aviso anterior,
+   então ele só pode desfazer a última ação, nunca algo feito depois. */
 let relogioAviso;
+const agora = () => ({ estado, tela, compra });
+const desfazer = antes => { ({ tela, compra } = antes); mudar(antes.estado); };
 function avisar(texto, antes) {
   clearTimeout(relogioAviso);
   $('aviso').replaceChildren();
+  mostrarDesfazer(null);
   if (!texto) return;
-  $('aviso').append(el('div', null, el('span', null, texto),
-    antes && el('button', { type: 'button', onclick: () => mudar(antes) }, 'Desfazer')));
-  relogioAviso = setTimeout(() => avisar(''), antes ? 8000 : 3500);
+  $('aviso').append(el('div', null, el('span', null, texto), antes && el('button', { type: 'button', onclick: () => desfazer(antes) }, 'Desfazer')));
+  relogioAviso = setTimeout(() => avisar(''), antes ? 5000 : 3500);
+}
+/* Ao marcar itens em sequência, o Desfazer entra só no lugar da aba em que já se está: nada se mexe na tela. */
+let antesDaMarca = null;
+function mostrarDesfazer(antes) {
+  antesDaMarca = antes;
+  $('desfazer').hidden = !antes;
+  $('desfazer').classList.toggle('fim', tela === 'produtos');
+  $('aba-lista').hidden = !!antes && tela !== 'produtos';
+  $('aba-produtos').hidden = !!antes && tela === 'produtos';
+}
+$('desfazer').addEventListener('click', () => desfazer(antesDaMarca));
+function mudarItem(novo, destaque) {
+  const antes = agora();
+  mudar(novo, destaque);
+  if (raiz.classList.contains('com-teclado')) document.activeElement?.blur(); /* o teclado esconde as abas, e com elas o Desfazer */
+  mostrarDesfazer(antes);
+  relogioAviso = setTimeout(() => avisar(''), 5000);
 }
 
 /* ---------- telas ---------- */
-let aba = 'lista';
-function irPara(qual) {
-  aba = qual;
+/* inicio | lista | produtos | compra. Com lista aberta (estado.atual), produtos ganha as caixas de marcar. */
+let tela = 'inicio', compra = null;
+const aberta = () => estado.atual == null ? null : M.minhasListas(estado).abertas.find(l => l.id === estado.atual) || null;
+function ir(qual, idCompra = null) {
   avisar('');
-  $('busca').value = '';
+  tela = qual;
+  compra = idCompra;
+  $('busca').value = campo.value = '';
   document.activeElement?.blur();
+  if (qual === 'inicio' && estado.atual != null) { estado = M.fecharLista(estado); salvar(); }
   desenhar();
   scrollTo(0, 0);
 }
-$('aba-lista').addEventListener('click', () => irPara('lista'));
-$('aba-produtos').addEventListener('click', () => irPara('produtos'));
-$('ir-produtos').addEventListener('click', () => irPara('produtos'));
+function abrirNaTela(novo) {
+  estado = novo;
+  salvar();
+  ir('lista');
+  ignorarToques();
+}
+/* A sessão acaba quando o app é fechado, mas resiste ao iPhone descarregar a página em segundo plano:
+   é o que separa abrir do zero (Início) de voltar para o meio da compra. */
+const SESSAO = 'mercado-tela';
+const lugarAtual = () => ({ tela, compra, lista: estado.atual });
+function guardarLugar() {
+  try { sessionStorage.setItem(SESSAO, JSON.stringify(lugarAtual())); } catch (e) { /* só perde o lugar */ }
+}
+function retomar(lugar) {
+  const existe = lugar?.lista != null && M.minhasListas(estado).abertas.some(l => l.id === lugar.lista);
+  estado = existe ? M.abrirLista(estado, lugar.lista) : M.fecharLista(estado);
+  compra = null;
+  if (existe) tela = lugar.tela === 'produtos' ? 'produtos' : 'lista';
+  else if (lugar?.tela === 'compra') { tela = 'compra'; compra = lugar.compra; }
+  else tela = lugar?.tela === 'produtos' && lugar.lista == null ? 'produtos' : 'inicio';
+}
+
+$('voltar').addEventListener('click', () => ir('inicio'));
+$('aba-lista').addEventListener('click', () => ir(aberta() ? 'lista' : 'inicio'));
+$('aba-produtos').addEventListener('click', () => ir('produtos'));
+$('ir-produtos').addEventListener('click', () => ir('produtos'));
+$('nova-compra').addEventListener('click', () => abrirNaTela(M.novaLista(estado, { id: novoId(), data: hoje() })));
+
+function linhaLista(l, valor, detalhe, abrirEla, copia) {
+  return el('li', { class: 'linha' }, el('button', { type: 'button', class: 'linha-lista', onclick: abrirEla },
+    el('span', null, nomeDe(l)), valor ? el('strong', null, dinheiro(valor)) : null, detalhe && el('small', null, detalhe)),
+    copia && el('button', { type: 'button', class: 'copia', 'aria-label': 'Copiar lista ' + nomeDe(l), onclick: () => copiarLista(l.id) }, icone('copiar')));
+}
+function desenharInicio() {
+  const { abertas, feitas } = M.minhasListas(estado);
+  const grupo = (nome, linhas) => linhas.length > 0 && el('section', { class: 'corredor' }, el('h2', null, nome), el('ul', { class: 'grupo' }, ...linhas));
+  const vazio = !abertas.length && !feitas.length;
+  $('sem-listas').hidden = !vazio;
+  $('dica-instalar').hidden = instalado || !vazio;
+  $('minhas-listas').replaceChildren(...[
+    grupo('Em aberto', abertas.map(l => linhaLista(l, l.estimado, l.pegos > 0 && l.pegos + ' de ' + l.total, () => abrirNaTela(M.abrirLista(estado, l.id))))),
+    grupo('Feitas', feitas.map(l => linhaLista(l, l.total, '', () => { ir('compra', l.id); ignorarToques(); }, true))),
+  ].filter(Boolean));
+}
+function copiarLista(idCompra) {
+  const antes = agora();
+  abrirNaTela(M.usarDeNovo(estado, idCompra, { id: novoId(), data: hoje(), novoId }));
+  avisar('Lista copiada', antes);
+}
+
+/* ---------- compra feita ---------- */
+function desenharCompra(c) {
+  $('tela-compra').replaceChildren(
+    el('p', { class: 'total-feita' }, el('span', null, c.mercado || 'Total'), c.total ? el('strong', null, dinheiro(c.total)) : null),
+    el('ul', { class: 'grupo feita' }, ...c.itens.map(i => el('li', null, el('span', null, i.nome + (mostraQtd(i) ? ', ' + quantidade(i) : '')), el('span', null, i.preco != null ? dinheiro(i.preco) : '')))),
+    el('button', { type: 'button', class: 'apagar', onclick: () => {
+      const antes = agora();
+      estado = M.apagarCompra(estado, c.id);
+      salvar();
+      ir('inicio');
+      avisar('Compra apagada', antes);
+    } }, 'Apagar compra'));
+}
+$('copiar-lista').addEventListener('click', () => copiarLista(compra));
+
+/* ---------- nome da lista ---------- */
+function abrirNome() {
+  const l = aberta();
+  $('l-nome').value = l.nome || '';
+  $('l-nome').placeholder = nomeDe({ data: l.data });
+  abrirPainel($('p-lista'));
+  focar('l-nome');
+}
+$('f-lista').addEventListener('submit', e => {
+  e.preventDefault();
+  $('p-lista').close();
+  mudar(M.renomearLista(estado, estado.atual, arruma($('l-nome').value)));
+});
+$('l-apagar').addEventListener('click', () => {
+  const antes = agora();
+  $('p-lista').close();
+  estado = M.apagarLista(estado, estado.atual);
+  salvar();
+  ir('inicio');
+  avisar('Lista apagada', antes);
+});
 
 function linhaItem(i) {
   const previsto = i.preco == null ? M.estimar(estado, i) : null;
   const falta = i.pego && i.preco == null && previsto == null;
   return el('li', { class: 'item' + (i.pego ? ' pego' : ''), 'data-id': i.id },
-    el('button', { type: 'button', class: 'marca', role: 'checkbox', 'aria-checked': String(i.pego), 'data-foco': 'm' + i.id, onclick: () => mudar(M.alternar(estado, i.id)) },
+    el('button', { type: 'button', class: 'marca', role: 'checkbox', 'aria-checked': String(i.pego), 'data-foco': 'm' + i.id, onclick: () => mudarItem(M.alternar(estado, i.id)) },
       el('span', { class: 'caixa' }, icone('ok')),
       el('span', null, el('span', { class: 'nome' }, i.nome), mostraQtd(i) && el('span', { class: 'qtd' }, quantidade(i)))),
     el('button', { type: 'button', class: 'preco' + (falta ? ' falta' : previsto != null ? ' previsto' : ''), 'data-foco': 'p' + i.id, onclick: () => abrirEdicao(i.id),
@@ -126,10 +249,11 @@ function linhaItem(i) {
 
 function marcar(p) {
   const novo = M.marcarProduto(estado, p.chave, novoId);
-  if (novo === estado) avisar(p.nome + ' já está no carrinho'); else mudar(novo);
+  if (novo === estado) avisar(p.nome + ' já está no carrinho'); else mudarItem(novo);
 }
 function linhaProduto(p) {
   return el('li', { class: 'item', 'data-id': p.chave },
+    estado.atual == null ? el('button', { type: 'button', class: 'marca so-nome', tabindex: '-1', 'aria-hidden': 'true', onclick: () => abrirProduto(p.chave) }, el('span', { class: 'nome' }, p.nome)) :
     el('button', { type: 'button', class: 'marca', role: 'checkbox', 'aria-checked': String(p.naLista), 'data-foco': 'm' + p.chave, onclick: () => marcar(p) },
       el('span', { class: 'caixa' }, icone('ok')),
       el('span', { class: 'nome' }, p.nome)),
@@ -159,19 +283,32 @@ $('tema').addEventListener('change', e => mudar({ ...estado, cfg: { ...estado.cf
 
 function desenhar(destaque) {
   vestirTema();
-  const tem = Object.keys(estado.catalogo).length > 0, naLista = aba === 'lista', r = M.resumo(estado);
+  const l = aberta(), feita = tela === 'compra' ? estado.historico.find(c => c.id === compra) : null;
+  if ((tela === 'lista' && !l) || (tela === 'compra' && !feita)) { tela = 'inicio'; compra = null; }
+  guardarLugar();
+  const tem = Object.keys(estado.catalogo).length > 0, naLista = tela === 'lista', inicio = tela === 'inicio', emProdutos = tela === 'produtos', r = M.resumo(estado);
   const foco = document.activeElement?.dataset.foco;
 
-  $('titulo').textContent = naLista ? 'Lista de Mercado' : 'Meus produtos';
-  $('folha').classList.toggle('na-lista', naLista);
-  $('nota-topo').hidden = $('abrir-historico').hidden = naLista || !tem;
+  $('titulo').replaceChildren(naLista ? el('button', { type: 'button', class: 'titulo', 'aria-label': nomeDe(l) + ', mudar nome', onclick: abrirNome }, nomeDe(l))
+    : inicio ? 'Minhas listas' : feita ? nomeDe(feita) : 'Meus produtos');
+  $('voltar').hidden = !naLista && !feita;
+  $('nota-topo').hidden = !emProdutos || !tem;
+  $('tela-inicio').hidden = !inicio;
   $('tela-lista').hidden = !naLista;
-  $('tela-produtos').hidden = naLista || !tem;
-  $('sem-produtos').hidden = tem || (naLista && r.total > 0);
+  $('tela-compra').hidden = !feita;
+  $('tela-produtos').hidden = !emProdutos || !tem;
+  $('sem-produtos').hidden = tem || !(emProdutos || (naLista && !r.total));
   $('adicionar').hidden = !naLista;
-  $('buscar').hidden = naLista || !tem;
-  $('aba-lista').setAttribute('aria-current', naLista ? 'page' : 'false');
-  $('aba-produtos').setAttribute('aria-current', naLista ? 'false' : 'page');
+  $('buscar').hidden = !emProdutos || !tem;
+  $('copiar-lista').hidden = !feita;
+  $('abas').hidden = !!feita;
+  $('criar').hidden = inicio;
+  $('abas').classList.toggle('sem-mais', inicio);
+  $('nome-aba').textContent = l ? 'Lista' : 'Minhas listas';
+  $('aba-lista').setAttribute('aria-current', emProdutos ? 'false' : 'page');
+  $('aba-produtos').setAttribute('aria-current', emProdutos ? 'page' : 'false');
+  if (inicio) desenharInicio();
+  if (feita) desenharCompra(feita);
 
   $('lista').replaceChildren(...(naLista ? M.porCorredor(estado) : []).map(g => el('section', { class: 'corredor' },
     el('h2', null, g.corredor), el('ul', { class: 'grupo' }, ...g.itens.map(linhaItem)))));
@@ -183,7 +320,7 @@ function desenhar(destaque) {
   $('sem-preco').textContent = r.semEstimativa ? plural(r.semEstimativa, 'item', 'itens') + ' sem preço' : '';
   $('contagem').textContent = r.pegos + ' de ' + r.total;
 
-  if (!naLista) desenharProdutos();
+  if (emProdutos) desenharProdutos();
   desenharFichas();
 
   const nos = [...document.querySelectorAll('.item')];
@@ -206,17 +343,6 @@ $('busca').addEventListener('input', () => { desenharProdutos(); scrollTo(0, 0);
 $('buscar').addEventListener('submit', e => { e.preventDefault(); $('busca').blur(); });
 
 /* ---------- pôr na lista escrevendo ---------- */
-/* Entra direto, sem interpretar o nome (que pode ter número). Repetido ainda não pego soma. */
-function incluir(base, novo) {
-  const k = M.chave(novo.nome);
-  const igual = base.itens.find(i => !i.pego && i.un === novo.un && M.chave(i.nome) === k);
-  if (igual) return { estado: M.editar(base, igual.id, { qtd: +(igual.qtd + novo.qtd).toFixed(3), preco: null }), id: igual.id };
-  const id = novoId(), { nome, qtd, un, corredor } = novo;
-  if (!Object.hasOwn(base.catalogo, k)) base = M.criarProduto(base, { nome, corredor, un });
-  return { estado: { ...base, itens: [...base.itens, { id, nome, qtd, un, corredor, preco: null, pego: false }] }, id };
-}
-
-const campo = $('novo');
 /* Separa o que já foi escrito do trecho que ainda está sendo digitado. */
 function digitando() {
   const m = /^(.*(?:,\s|[;\n]))?(.*)$/s.exec(campo.value);
@@ -225,14 +351,17 @@ function digitando() {
 function desenharFichas() {
   $('por').hidden = !campo.value.trim();
   const { atual } = digitando(), lido = atual ? M.interpretar(atual) : null, k = lido ? M.chave(lido.nome) : '';
-  const s = aba === 'lista' && k
+  const s = tela === 'lista' && k
     ? M.sugestoes(estado, 500).filter(x => (' ' + M.chave(x.nome)).includes(' ' + k)).slice(0, 8) : [];
   $('fichas').hidden = !s.length;
   $('fichas').replaceChildren(...s.map(x => el('button', { type: 'button', 'aria-label': 'Pôr ' + x.nome + ' na lista', onclick: () => {
-    const disse = mostraQtd(lido);
-    const r = incluir(estado, { nome: x.nome, corredor: x.corredor, qtd: disse ? lido.qtd : 1, un: disse ? lido.un : x.un });
+    /* Marca o produto em vez de reler o nome, que pode ter número. */
+    const ids = new Set(estado.itens.map(i => i.id));
+    let novo = M.marcarProduto(estado, M.chave(x.nome), novoId);
+    const item = novo.itens.find(i => !ids.has(i.id));
+    if (item && mostraQtd(lido)) novo = M.editar(novo, item.id, { qtd: lido.qtd, un: lido.un });
     campo.value = digitando().antes;
-    mudar(r.estado, new Set([r.id]));
+    mudar(novo, new Set([item?.id]));
   } }, x.nome)));
 }
 /* Tocar em sugestão ou em Pôr na lista não pode fechar o teclado. */
@@ -258,7 +387,9 @@ $('adicionar').addEventListener('submit', e => {
 });
 
 /* ---------- painéis ---------- */
-function abrirPainel(d) { avisar(''); d.showModal(); d.querySelectorAll('.miolo').forEach(m => { m.scrollTop = 0; }); }
+let rolagem = 0;
+const focar = id => $(id).focus({ preventScroll: true });
+function abrirPainel(d) { avisar(''); rolagem = scrollY; d.showModal(); d.querySelectorAll('.miolo').forEach(m => { m.scrollTop = 0; }); }
 for (const d of document.querySelectorAll('dialog')) {
   d.querySelector('[data-fechar]').addEventListener('click', () => d.close());
   /* Tocar fora fecha, menos quando isso jogaria fora algo digitado. */
@@ -284,15 +415,17 @@ function abrirProduto(chave, nome = '') {
   produto = chave == null ? null : M.produtos(estado).find(p => p.chave === chave);
   $('t-produto').textContent = produto ? 'Editar produto' : 'Novo produto';
   $('d-lista').checked = true;
-  $('d-linha-lista').hidden = $('d-outro').hidden = !!produto;
+  $('d-outro').hidden = !!produto;
+  $('d-linha-lista').hidden = !!produto || estado.atual == null;
+  $('d-mais').open = false;
   $('d-apagar').hidden = !produto;
   $('d-feito').textContent = '';
   const precos = produto ? M.compararProduto(estado, chave) : [];
   $('d-mercados').hidden = !precos.length;
-  $('d-mercados').querySelector('ul').replaceChildren(...precos.map(x => el('li', null, el('span', null, x.nome), el('strong', null, dinheiro(x.preco) + ' ' + POR[produto.un]), el('small', null, dataPorExtenso(x.data)))));
+  $('d-mercados').querySelector('ul').replaceChildren(...precos.map(x => el('li', null, el('span', null, x.nome), el('strong', null, dinheiro(x.preco) + ' ' + POR[produto.un]), el('small', null, dataCurta(x.data)))));
   preencherProduto(produto || { nome, un: 'un', corredor: M.adivinharCorredor(nome), ultimoPreco: null });
   abrirPainel($('p-produto'));
-  if (!produto) $('d-nome').focus(); else $('d-preco').focus();
+  if (!produto) focar('d-nome'); else focar('d-preco');
 }
 function preencherProduto(p) {
   corredorEscolhido = false;
@@ -305,7 +438,7 @@ function preencherProduto(p) {
 }
 /* Devolve true se salvou. */
 function salvarProduto() {
-  const erro = (texto, id) => { $('d-feito').textContent = ''; $('d-erro').textContent = texto; $(id).focus(); return false; };
+  const erro = (texto, id) => { $('d-feito').textContent = ''; $('d-erro').textContent = texto; focar(id); return false; };
   const nome = arruma($('d-nome').value), k = M.chave(nome), texto = $('d-preco').value;
   const mesmoTexto = produto && texto === campoPreco(produto.ultimoPreco), preco = mesmoTexto ? produto.ultimoPreco : precoDe(texto);
   if (!k) return erro('Escreva o nome do produto.', 'd-nome');
@@ -319,7 +452,7 @@ function salvarProduto() {
     return true;
   }
   let novo = M.criarProduto(estado, { ...dados, preco, data: hoje() });
-  if ($('d-lista').checked && !M.produtos(novo).find(p => p.chave === k)?.naLista) novo = M.marcarProduto(novo, k, novoId);
+  if (estado.atual != null && $('d-lista').checked && !M.produtos(novo).find(p => p.chave === k)?.naLista) novo = M.marcarProduto(novo, k, novoId);
   mudar(novo, new Set([k]));
   return true;
 }
@@ -331,10 +464,10 @@ $('d-outro').addEventListener('click', () => {
   preencherProduto({ nome: '', un: 'un', corredor: 'Outros', ultimoPreco: null });
   $('d-feito').textContent = nome + ' foi guardado. Pode criar o próximo.';
   delete $('p-produto').dataset.mexeu;
-  $('d-nome').focus();
+  focar('d-nome');
 });
 $('d-apagar').addEventListener('click', () => {
-  const antes = estado, p = produto;
+  const antes = agora(), p = produto;
   $('p-produto').close();
   mudar(M.removerProduto(estado, p.chave));
   avisar(p.nome + ' foi apagado', antes);
@@ -350,8 +483,7 @@ function abrirEdicao(id) {
   const i = estado.itens.find(x => x.id === id);
   if (!i) return;
   editando = i;
-  const previsto = M.estimar(estado, { ...i, preco: null }), k = M.chave(i.nome);
-  const p = Object.hasOwn(estado.catalogo, k) ? estado.catalogo[k] : null;
+  const previsto = M.estimar(estado, { ...i, preco: null });
   $('e-preco').value = campoPreco(i.preco);
   $('e-preco').placeholder = campoPreco(previsto) || '0,00';
   $('e-nome').value = i.nome;
@@ -359,9 +491,9 @@ function abrirEdicao(id) {
   $('e-un').value = i.un;
   $('e-corredor').value = i.corredor;
   $('e-erro').textContent = '';
-  $('e-preco-dica').textContent = 'O valor de tudo, não de cada um.' + (p?.ultimoPreco != null ? ' Último valor: ' + dinheiro(p.ultimoPreco) + ' ' + POR[p.un] + '.' : '');
+  $('e-preco-dica').textContent = mostraQtd(i) ? 'O valor de tudo, não de cada um.' : '';
   abrirPainel($('p-editar'));
-  $('e-preco').focus();
+  focar('e-preco');
 }
 for (const b of document.querySelectorAll('[data-passo]')) b.addEventListener('click', () => {
   const un = $('e-un').value, passo = un === 'g' || un === 'ml' ? 100 : un === 'kg' || un === 'L' ? 0.5 : 1;
@@ -370,7 +502,7 @@ for (const b of document.querySelectorAll('[data-passo]')) b.addEventListener('c
 });
 $('f-editar').addEventListener('submit', e => {
   e.preventDefault();
-  const erro = (texto, id) => { $('e-erro').textContent = texto; $(id).focus(); };
+  const erro = (texto, id) => { $('e-erro').textContent = texto; focar(id); };
   const nome = arruma($('e-nome').value), qtd = lerQtd($('e-qtd').value), preco = precoDe($('e-preco').value);
   if (preco === undefined) return erro('Não entendi o preço. Escreva como 4,50.', 'e-preco');
   if (!M.chave(nome)) return erro('Escreva o nome do item.', 'e-nome');
@@ -382,10 +514,8 @@ $('f-editar').addEventListener('submit', e => {
   if (Object.keys(mudancas).length) mudar(M.editar(estado, editando.id, mudancas), new Set([editando.id]));
 });
 $('e-apagar').addEventListener('click', () => {
-  const antes = estado;
   $('p-editar').close();
-  mudar(M.remover(estado, editando.id));
-  avisar(editando.nome + ' saiu da lista', antes);
+  mudarItem(M.remover(estado, editando.id));
 });
 
 /* ---------- mercados ---------- */
@@ -417,17 +547,13 @@ function mesmaCesta(lista) {
   return { n: melhor.ids.size, somas };
 }
 $('abrir-comparar').addEventListener('click', () => {
-  const lista = comPrecoNaLista(), c = mesmaCesta(lista), partes = [];
+  const c = mesmaCesta(comPrecoNaLista()), partes = [];
   if (c) {
     const menor = c.somas[0].soma, baratos = c.somas.filter(m => m.soma === menor);
     partes.push(el('h3', null, baratos.length === c.somas.length ? 'Dá o mesmo valor' : 'Mais barato: ' + emLista(baratos.map(m => m.nome))),
       el('p', { class: 'ajuda' }, (c.n === 1 ? 'Comparando o único item' : 'Comparando os mesmos ' + c.n + ' itens') + ' com preço em ' + emLista(c.somas.map(m => m.nome)) + '.'),
       el('ul', { class: 'precos' }, ...c.somas.map(m => el('li', { class: m.soma === menor && baratos.length < c.somas.length && 'melhor' }, el('span', null, m.nome), el('strong', null, dinheiro(m.soma))))));
   } else partes.push(el('p', { class: 'ajuda' }, 'Ainda não dá para dizer qual é mais barato: nenhum item da lista tem preço em dois mercados.'));
-  /* Se todos já entraram acima com tudo o que têm, repetir os números não ajuda. */
-  if (!c || c.somas.length < lista.length || lista.some(m => m.comPreco > c.n || m.comPreco < m.total)) partes.push(
-    el('h3', null, 'O que tem preço em cada um'),
-    el('ul', { class: 'precos' }, ...lista.map(m => el('li', null, el('span', null, m.nome), el('strong', null, dinheiro(m.estimado)), el('small', null, 'preço de ' + m.comPreco + ' de ' + plural(m.total, 'item', 'itens'))))));
   $('comparacao').replaceChildren(...partes);
   abrirPainel($('p-comparar'));
 });
@@ -470,10 +596,7 @@ $('abrir-finalizar').addEventListener('click', () => {
   const r = M.resumo(estado), c = carrinho(), sobra = r.total - r.pegos;
   $('f-total').value = c.soma ? campoPreco(c.soma) : '';
   $('f-erro').textContent = '';
-  $('f-resumo').textContent = [plural(r.pegos, 'item', 'itens') + ' no carrinho.',
-    c.previstos && (c.previstos === 1 ? '1 está' : c.previstos + ' estão') + ' com o último valor, que pode ter mudado.',
-    c.sem && c.sem + ' sem valor.',
-    (c.previstos || c.sem) && 'Confira o total na nota.',
+  $('f-resumo').textContent = [(c.previstos || c.sem) && 'Confira o total na nota.',
     sobra && (sobra === 1 ? 'O que falta continua na lista.' : 'Os ' + sobra + ' que faltam continuam na lista.')].filter(Boolean).join(' ');
   prepararMercado('f-mercado', '');
   abrirPainel($('p-finalizar'));
@@ -481,39 +604,13 @@ $('abrir-finalizar').addEventListener('click', () => {
 $('f-finalizar').addEventListener('submit', e => {
   e.preventDefault();
   const total = precoDe($('f-total').value);
-  if (total === undefined) { $('f-erro').textContent = 'Não entendi o total. Escreva como 123,45.'; $('f-total').focus(); return; }
-  const antes = estado;
+  if (total === undefined) { $('f-erro').textContent = 'Não entendi o total. Escreva como 123,45.'; focar('f-total'); return; }
+  const antes = agora();
   $('p-finalizar').close();
   mudar(M.finalizar(estado, { data: hoje(), total: total ?? 0, mercado: arruma($('f-mercado').value), id: novoId() }));
   avisar(total ? 'Compra de ' + dinheiro(total) + ' guardada' : 'Compra guardada', antes);
   scrollTo(0, 0);
 });
-
-/* ---------- histórico ---------- */
-$('abrir-historico').addEventListener('click', () => {
-  const compras = estado.historico.map((c, n) => ({ c, n })).sort((a, b) => a.c.data < b.c.data ? 1 : a.c.data > b.c.data ? -1 : b.n - a.n);
-  $('compras').replaceChildren(...(compras.length ? compras.map(({ c }) => el('details', { class: 'compra' },
-    el('summary', null, el('span', null, dataPorExtenso(c.data)), el('strong', null, c.total ? dinheiro(c.total) : 'Sem valor'), el('small', null, plural(c.itens.length, 'item', 'itens') + (c.mercado ? ', ' + c.mercado : ''))),
-    el('ul', null, ...c.itens.map(i => el('li', null, el('span', null, i.nome + (mostraQtd(i) ? ', ' + quantidade(i) : '')), el('span', null, i.preco != null ? dinheiro(i.preco) : '')))),
-    el('button', { type: 'button', class: 'verde', onclick: () => repetir(c) }, 'Repetir lista')))
-    : [el('p', { class: 'nada' }, 'Quando você finalizar uma compra, ela aparece aqui com a data, o total e os itens.')]));
-  abrirPainel($('p-historico'));
-});
-function repetir(compra) {
-  const antes = estado, naLista = new Set(estado.itens.filter(i => !i.pego).map(i => M.chave(i.nome))), ids = new Set();
-  let novo = estado, ja = 0;
-  for (const i of compra.itens) {
-    if (naLista.has(M.chave(i.nome))) { ja++; continue; }
-    const r = incluir(novo, i);
-    novo = r.estado;
-    ids.add(r.id);
-  }
-  $('p-historico').close();
-  irPara('lista');
-  if (!ids.size) { avisar('Esses itens já estão na lista'); return; }
-  mudar(novo, ids);
-  avisar(plural(ids.size, 'item entrou', 'itens entraram') + ' na lista' + (ja ? '. ' + plural(ja, 'já estava', 'já estavam') : ''), antes);
-}
 
 /* ---------- nota fiscal ---------- */
 /* Fechar o painel no meio da revisão não perde nada: ao abrir de novo ela continua ali. */
@@ -558,19 +655,15 @@ $('n-ler').addEventListener('click', () => {
   if (!$('n-texto').value.trim()) { $('n-erro').textContent = 'Cole o texto da nota primeiro.'; $('n-escolher').scrollTop = 0; return; }
   lerNota($('n-texto').value, 'Não achei nenhum produto com valor nesse texto. Confira se copiou a parte dos itens.');
 });
-function dataDaNota(texto) {
-  const m = /\b(\d{2})\/(\d{2})\/(20\d{2})\b/.exec(texto);
-  if (!m) return hoje();
-  const d = new Date(+m[3], m[2] - 1, +m[1]);
-  return d.getMonth() === m[2] - 1 && d.getDate() === +m[1] && iso(d) <= hoje() ? iso(d) : hoje();
-}
 function lerNota(texto, semNada) {
   const linhas = M.casarNota(estado, M.interpretarNota(texto));
   if (!linhas.length) { etapaNota('escolher'); $('n-erro').textContent = semNada; $('n-escolher').scrollTop = 0; return; }
-  revisao = { data: dataDaNota(texto), mercado: M.acharMercado(estado, texto) || '', linhas: linhas.map(l => {
+  /* O cabeçalho não é usado nem guardado: pode ter nome de pessoa. */
+  const nota = M.dadosDaNota(texto);
+  revisao = { data: nota.data && nota.data <= hoje() ? nota.data : hoje(), totalNota: nota.total, mercado: M.acharMercado(estado, texto) || '', linhas: linhas.map(l => {
     const p = l.chaveProduto != null && Object.hasOwn(estado.catalogo, l.chaveProduto) ? estado.catalogo[l.chaveProduto] : null;
-    return { ...l, nomeNota: l.nomeNota ?? l.nome, nome: p ? p.nome : l.nome, dentro: true };
-  }) };
+    return { ...l, nomeNota: l.nomeNota ?? l.nome, nome: p ? p.nome : l.nome, dentro: true, incerta: !!l.duvida };
+  }).sort((a, b) => !!b.duvida - !!a.duvida) };
   $('n-compra').checked = false;
   $('n-data').value = revisao.data;
   mostrarRevisao();
@@ -580,16 +673,17 @@ function importar(linhas, registrarCompra) {
   return M.importarNota(estado, linhas.map(l => ({ nomeNota: l.nomeNota || l.nome, nome: l.nome, qtd: l.qtd, un: l.un, precoUn: l.precoUn, total: l.total })),
     { data: revisao.data, mercado: revisao.mercado, id: novoId(), registrarCompra });
 }
-/* Compara com o preço guardado, usando a própria lógica para saber como ele vai ficar. */
-function textoPreco(l) {
+/* Compara com o preço guardado, usando a própria lógica para saber como ele vai ficar.
+   `mudou` diz se merece aparecer sem precisar abrir Ajustar. */
+function comparaPreco(l) {
   const k = M.chave(l.nome), diz = p => dinheiro(p.ultimoPreco) + ' ' + POR[p.un];
-  if (!k || !(l.qtd > 0) || l.total == null) return '';
+  if (!k || !(l.qtd > 0) || l.total == null) return { texto: '' };
   const era = Object.hasOwn(estado.catalogo, k) ? estado.catalogo[k] : null, fica = importar([l], false).catalogo[k];
-  if (fica?.ultimoPreco == null) return '';
-  if (era?.ultimoPreco == null) return 'Preço: ' + diz(fica);
-  if (era.precoData && revisao.data < era.precoData) return 'Esta nota é mais antiga: o preço continua ' + diz(era) + '.';
-  if (era.ultimoPreco === fica.ultimoPreco && era.un === fica.un) return 'Mesmo preço de antes: ' + diz(era);
-  return 'Era ' + (era.un === fica.un ? dinheiro(era.ultimoPreco) : diz(era)) + ', agora ' + diz(fica);
+  if (fica?.ultimoPreco == null) return { texto: '' };
+  if (era?.ultimoPreco == null) return { texto: 'Preço: ' + diz(fica) };
+  if (era.precoData && revisao.data < era.precoData) return { mudou: true, texto: 'Nota mais antiga: continua ' + diz(era) };
+  if (era.ultimoPreco === fica.ultimoPreco && era.un === fica.un) return { texto: 'Mesmo preço de antes: ' + diz(era) };
+  return { mudou: true, texto: 'Era ' + (era.un === fica.un ? dinheiro(era.ultimoPreco) : diz(era)) + ', agora ' + diz(fica) };
 }
 function mostrarRevisao() {
   etapaNota('revisar');
@@ -601,44 +695,66 @@ function mostrarRevisao() {
   somarNota();
 }
 function cartaoNota(l, prods) {
-  const nome = el('input', { type: 'text', autocapitalize: 'sentences' });
-  const qtd = el('input', { type: 'text', inputmode: 'decimal' });
+  const nome = el('input', { type: 'text', autocapitalize: 'sentences', 'aria-label': 'Nome' });
+  const qtd = el('input', { type: 'text', inputmode: 'decimal' }), rotuloQtd = el('span');
   const un = el('select', null, ...opcoes(M.UNIDADES));
   const total = el('input', { type: 'text', inputmode: 'decimal', placeholder: '0,00' });
   const junta = el('select', null, el('option', { value: '' }, 'Produto novo'), ...prods.map(p => el('option', { value: p.chave }, p.nome)));
-  const dentro = el('input', { type: 'checkbox' });
-  const cada = el('p', { class: 'cada' });
-  const corpo = el('div', { class: 'corpo' },
-    el('label', { class: 'campo' }, 'Nome', nome),
-    el('div', { class: 'lado' }, el('label', { class: 'campo q' }, 'Qtd', qtd), el('label', { class: 'campo u' }, 'Un.', un),
-      el('label', { class: 'campo' }, 'Total', el('span', { class: 'com-prefixo' }, el('i', { 'aria-hidden': 'true' }, 'R$'), total))),
-    cada,
-    prods.length > 0 && el('label', { class: 'campo' }, 'Juntar com', junta));
-  const n = el('section', { class: 'linha-nota' }, el('label', { class: 'chave' }, dentro, el('span', null, l.nomeNota || 'Item incluído por você')), corpo);
+  const dentro = el('input', { type: 'checkbox', 'aria-label': 'Incluir ' + (l.nomeNota || 'este item') });
+  /* Leitura incerta: não é gravada antes de a pessoa corrigir ou dizer que está certa. */
+  const duvida = l.duvida && el('div', { class: 'conferir' }, el('p', null, 'Confira na nota'),
+    el('button', { type: 'button', onclick: () => {
+      if (l.total == null) { total.focus(); return; }
+      conferido(); conta();
+    } }, 'Está certo'));
+  const conferido = () => { if (duvida) { l.duvida = false; duvida.remove(); n.classList.remove('duvida'); } };
+  const mudou = el('p', { class: 'mudou' }), preco = el('p', { class: 'na-nota' });
+  const ajuste = el('div', { class: 'ajuste', hidden: true },
+    l.nomeNota && el('p', { class: 'na-nota' }, 'Na nota: ' + l.nomeNota),
+    el('label', { class: 'campo' }, 'Unidade', un),
+    prods.length > 0 && el('label', { class: 'campo' }, 'Juntar com', junta), preco);
+  const ajustar = el('button', { type: 'button', 'aria-expanded': 'false', onclick: () => {
+    ajuste.hidden = !ajuste.hidden;
+    ajustar.setAttribute('aria-expanded', String(!ajuste.hidden));
+  } }, 'Ajustar');
+  const n = el('section', { class: 'linha-nota' + (l.duvida ? ' duvida' : '') },
+    el('div', { class: 'cabeca' }, el('label', { class: 'toque' }, dentro), nome),
+    el('div', { class: 'corpo' },
+      el('div', { class: 'lado' }, el('label', { class: 'campo q' }, rotuloQtd, qtd),
+        el('label', { class: 'campo' }, 'Total', el('span', { class: 'com-prefixo' }, el('i', { 'aria-hidden': 'true' }, 'R$'), total)), ajustar),
+      mudou, duvida, ajuste));
   const casar = () => { const k = M.chave(l.nome); junta.value = prods.some(p => p.chave === k) ? k : ''; };
-  const valorCada = () => { cada.textContent = textoPreco(l); };
-  const conta = () => { l.precoUn = l.total != null && l.qtd > 0 ? Math.round(l.total / l.qtd) : null; valorCada(); somarNota(); };
+  const comparar = () => {
+    const c = comparaPreco(l);
+    mudou.textContent = c.mudou ? c.texto : '';
+    preco.textContent = c.mudou ? '' : c.texto;
+    rotuloQtd.textContent = l.un === 'un' ? 'Qtd' : 'Qtd (' + l.un + ')';
+  };
+  const conta = () => { l.precoUn = l.total != null && l.qtd > 0 ? Math.round(l.total / l.qtd) : null; comparar(); somarNota(); };
   nome.value = l.nome; qtd.value = l.qtd ? numero(l.qtd) : ''; un.value = l.un; total.value = campoPreco(l.total); dentro.checked = l.dentro;
   n.classList.toggle('fora', !l.dentro);
-  casar(); valorCada();
+  casar(); comparar();
   dentro.addEventListener('change', () => { l.dentro = dentro.checked; n.classList.toggle('fora', !l.dentro); somarNota(); });
-  nome.addEventListener('input', () => { l.nome = arruma(nome.value); casar(); valorCada(); });
+  nome.addEventListener('input', () => { l.nome = arruma(nome.value); casar(); comparar(); });
   junta.addEventListener('change', () => {
     const p = prods.find(x => x.chave === junta.value);
     l.nome = nome.value = p ? p.nome : l.nomeNota;
-    casar(); valorCada();
+    casar(); comparar();
   });
-  qtd.addEventListener('input', () => { l.qtd = lerQtd(qtd.value); conta(); });
-  un.addEventListener('change', () => { l.un = un.value; valorCada(); });
-  total.addEventListener('input', () => { l.total = precoDe(total.value); l.ruim = l.total === undefined; conta(); });
+  qtd.addEventListener('input', () => { l.qtd = lerQtd(qtd.value); conferido(); conta(); });
+  un.addEventListener('change', () => { l.un = un.value; conferido(); comparar(); });
+  total.addEventListener('input', () => { l.total = precoDe(total.value); l.ruim = l.total === undefined; conferido(); conta(); });
   l.campos = { nome, qtd, total };
-  l.comparar = valorCada;
+  l.comparar = comparar;
   return n;
 }
 function somarNota() {
   const d = revisao.linhas.filter(l => l.dentro);
   $('n-conta').textContent = plural(d.length, 'item', 'itens');
   $('n-soma').textContent = dinheiro(d.reduce((s, l) => s + (l.total || 0), 0));
+  /* Compara tudo o que foi lido, mesmo o que ficou desmarcado: serve para achar erro de leitura. */
+  const lido = revisao.linhas.reduce((s, l) => s + (l.total || 0), 0), nota = revisao.totalNota;
+  $('n-difere').textContent = nota != null && nota !== lido ? 'A nota soma ' + dinheiro(nota) + '; aqui deu ' + dinheiro(lido) + '.' : '';
   $('n-salvar').disabled = !d.length;
 }
 $('n-mais').addEventListener('click', () => {
@@ -661,16 +777,18 @@ $('n-salvar').addEventListener('click', () => {
   const linhas = revisao.linhas.filter(l => l.dentro);
   for (const l of linhas) {
     const [texto, onde] = !M.chave(l.nome) ? ['Falta o nome de um item.', 'nome'] : !(l.qtd > 0) ? ['A quantidade de ' + l.nome + ' precisa ser maior que zero.', 'qtd']
+      : l.incerta && l.total === null ? ['Falta o total de ' + l.nome + '. Preencha ou desmarque.', 'total']
+      : l.duvida ? ['Confira ' + l.nome + ': corrija ou toque em Está certo.', 'total']
       : l.ruim ? ['Não entendi o valor de ' + l.nome + '. Escreva como 4,50.', 'total'] : [];
     if (texto) { $('n-erro-revisao').textContent = texto; l.campos[onde].focus(); return; }
   }
-  const antes = estado, registrar = $('n-compra').checked;
+  const antes = agora(), registrar = $('n-compra').checked;
   const novo = importar(linhas, registrar);
   revisao = null;
   $('n-texto').value = '';
   etapaNota('escolher');
   $('p-nota').close();
-  irPara('produtos');
+  ir('produtos');
   mudar(novo);
   avisar(plural(linhas.length, 'produto guardado', 'produtos guardados') + (registrar ? ' e compra registrada' : ''), antes);
 });
@@ -678,7 +796,7 @@ $('n-salvar').addEventListener('click', () => {
 /* ---------- ajustes ---------- */
 let paraRestaurar = null;
 function limparRestauro() { paraRestaurar = null; $('r-confirmar').hidden = true; $('r-conferir').hidden = false; $('r-erro').textContent = ''; }
-function dadosVelhos() { try { return localStorage.getItem(RECUPERAR); } catch (e) { return null; } }
+function dadosVelhos() { try { return localStorage.getItem(RECUPERAR) ?? localStorage.getItem(RECUPERAR_ANTIGA); } catch (e) { return null; } }
 $('abrir-ajustes').addEventListener('click', () => {
   limparRestauro();
   $('r-texto').value = '';
@@ -697,7 +815,7 @@ async function copiar(texto) {
   } catch (e) {
     $('b-texto').hidden = false;
     $('b-texto').value = texto;
-    $('b-texto').focus();
+    focar('b-texto');
     $('b-texto').setSelectionRange(0, texto.length);
     $('b-estado').textContent = 'Não consegui copiar sozinho. O texto abaixo está selecionado: toque nele e escolha Copiar.';
   }
@@ -709,11 +827,14 @@ $('r-conferir').addEventListener('click', () => {
   limparRestauro();
   const t = $('r-texto').value.trim();
   if (!t) { $('r-erro').textContent = 'Cole o texto do backup primeiro.'; return; }
-  try { paraRestaurar = M.normalizar(JSON.parse(t)); } catch (e) {
+  try { paraRestaurar = M.normalizar(JSON.parse(t), hoje()); } catch (e) {
     $('r-erro').textContent = 'Esse texto não é um backup do Mercado, ou veio cortado. Nada foi alterado.';
     return;
   }
-  const conta = s => plural(Object.keys(s.catalogo).length, 'produto', 'produtos') + ', ' + plural(s.itens.length, 'item', 'itens') + ' na lista e ' + plural(s.historico.length, 'compra', 'compras');
+  const conta = s => {
+    const { abertas, feitas } = M.minhasListas(s);
+    return plural(Object.keys(s.catalogo).length, 'produto', 'produtos') + ', ' + plural(abertas.length, 'lista em aberto', 'listas em aberto') + ' e ' + plural(feitas.length, 'compra feita', 'compras feitas');
+  };
   $('r-pergunta').textContent = 'Trocar tudo? Hoje você tem ' + conta(estado) + '. O backup tem ' + conta(paraRestaurar) + '.';
   $('r-conferir').hidden = true;
   $('r-confirmar').hidden = false;
@@ -723,30 +844,58 @@ $('r-conferir').addEventListener('click', () => {
 $('r-nao').addEventListener('click', limparRestauro);
 $('r-sim').addEventListener('click', () => {
   if (!paraRestaurar) return;
-  const antes = estado, novo = paraRestaurar;
+  const antes = agora();
+  estado = M.fecharLista(paraRestaurar);
+  salvar();
   $('p-ajustes').close();
-  mudar(novo);
+  ir('inicio');
   avisar('Backup restaurado', antes);
 });
 
 /* ---------- iPhone: teclado e doca ---------- */
-const raiz = document.documentElement, vv = window.visualViewport;
+/* Nem sempre o iPhone encolhe innerHeight junto com o teclado, então ele não entra na conta. Vale só a área visível
+   (visualViewport): painéis e doca se prendem a ela pelo topo. Há teclado quando um campo está focado e a área
+   ficou bem menor que a maior já vista nesta largura. */
+const raiz = document.documentElement, vv = window.visualViewport, maiorAltura = {};
+const ESCREVE = 'textarea,input:not([type=checkbox],[type=radio],[type=file],[type=date])';
 function medir() {
   if (!vv || Math.abs(vv.scale - 1) > 0.05) return; /* com zoom de pinça não mexe */
-  const aberto = innerHeight - vv.height > 100;
-  raiz.style.setProperty('--teclado', (aberto ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) : 0) + 'px');
+  const largura = Math.round(vv.width), painel = document.querySelector('dialog[open]');
+  maiorAltura[largura] = Math.max(maiorAltura[largura] || 0, vv.height);
+  const aberto = !!document.activeElement?.matches(ESCREVE) && maiorAltura[largura] - vv.height > 100;
+  /* O Safari rola a página de trás para "mostrar" o campo; o painel já faz isso. */
+  if (painel && scrollY !== rolagem) scrollTo(0, rolagem);
+  raiz.style.setProperty('--vtopo', Math.max(0, Math.round(vv.offsetTop)) + 'px');
   raiz.style.setProperty('--visivel', Math.round(vv.height) + 'px');
+  /* Quanto da página fica atrás do teclado, para a rolagem não parar o item novo ali. */
+  raiz.style.setProperty('--coberto', (aberto ? Math.max(0, Math.round(Math.max(innerHeight, raiz.clientHeight) - vv.offsetTop - vv.height)) : 0) + 'px');
   raiz.classList.toggle('com-teclado', aberto);
+  if (aberto) mostrarCampo(document.activeElement);
 }
-vv?.addEventListener('resize', medir);
-vv?.addEventListener('scroll', medir);
+/* Rola só o miolo do painel, o bastante para o campo (e o botão que vem logo depois de um texto longo) aparecer. */
+function mostrarCampo(c) {
+  const m = c.closest('.miolo');
+  if (!m) return;
+  const area = m.getBoundingClientRect(), a = c.getBoundingClientRect();
+  const fim = c.matches('textarea') && c.nextElementSibling ? c.nextElementSibling.getBoundingClientRect().bottom : a.bottom;
+  if (fim + 8 > area.bottom) m.scrollTop += Math.min(fim + 8 - area.bottom, a.top - area.top - 4);
+  else if (a.top - 30 < area.top) m.scrollTop -= area.top - a.top + 30;
+}
+let depois;
+const medirDepois = () => { clearTimeout(depois); depois = setTimeout(medir, 300); };
+const medirJa = () => { medir(); medirDepois(); };
+for (const x of ['resize', 'scroll']) vv?.addEventListener(x, medirJa);
+addEventListener('resize', medirJa);
+/* A troca de foco vem antes do clique que a causou: mexer na tela já tiraria o item de baixo do dedo. */
+addEventListener('focusin', e => { if (e.target.matches(ESCREVE)) medirJa(); else medirDepois(); });
+addEventListener('focusout', medirDepois);
 medir();
 new ResizeObserver(() => raiz.style.setProperty('--doca', $('doca').offsetHeight + 'px')).observe($('doca'));
 
 /* ---------- puxar a tela mostra Ajustes, como no Controle ---------- */
 {
   const g = $('abrir-ajustes'), folha = $('folha');
-  let inicio = null, puxou = 0, puxando = false, presa = false, relogio, semClique = 0;
+  let inicio = null, puxou = 0, puxando = false, presa = false, relogio;
   const borracha = d => (1 - 1 / (d * 0.55 / 320 + 1)) * 320;
   const por = (p, giro, desce) => {
     g.style.setProperty('--gy', (-60 + p * 60) + 'px');
@@ -761,7 +910,7 @@ new ResizeObserver(() => raiz.style.setProperty('--doca', $('doca').offsetHeight
     g.classList.remove('puxando');
     if (!puxando) return;
     puxando = false;
-    semClique = performance.now() + 400;
+    ignorarToques();
     if (presa || borracha(puxou) >= 48) {
       presa = true;
       g.classList.add('visivel');
@@ -793,19 +942,17 @@ new ResizeObserver(() => raiz.style.setProperty('--doca', $('doca').offsetHeight
   }, { passive: true });
   addEventListener('touchend', soltar);
   addEventListener('touchcancel', soltar);
-  /* O fim do puxão não pode contar como toque no item que estava debaixo do dedo. */
-  addEventListener('click', e => {
-    if (performance.now() < semClique && !e.target.closest('.engrenagem')) { e.preventDefault(); e.stopPropagation(); }
-  }, true);
   g.addEventListener('click', esconder);
 }
 
 /* Outra aba do Mercado salvou: acompanha, para uma não apagar a outra. */
-addEventListener('storage', e => { if (e.key === CHAVE && e.newValue !== null) { avisar(''); abrir(); desenhar(); } });
+addEventListener('storage', e => { if (e.key === CHAVE && e.newValue !== null) { const lugar = lugarAtual(); avisar(''); abrir(); retomar(lugar); desenhar(); } });
 
-$('dica-instalar').hidden = !/iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.standalone === true;
-
-abrir();
+const migrou = abrir();
+let lugar = null;
+try { lugar = JSON.parse(sessionStorage.getItem(SESSAO)); } catch (e) { /* começa no Início */ }
+retomar(lugar);
+if (migrou) salvar();
 desenhar();
 
 if ('serviceWorker' in navigator && isSecureContext)

@@ -226,7 +226,9 @@
 
   // ---------- lista ----------
 
-  const novoEstado = () => ({ v: 1, itens: [], historico: [], catalogo: {}, apelidos: {}, mercados: {}, cfg: { tema: 'auto' } });
+  // `itens` são os da lista aberta (`atual`); em `listas`, a entrada dela fica com
+  // itens vazios até ser fechada. Assim cada item mora em um lugar só.
+  const novoEstado = () => ({ v: 1, itens: [], listas: [], atual: null, historico: [], catalogo: {}, apelidos: {}, mercados: {}, cfg: { tema: 'auto' } });
 
   // Aceita função geradora ou valor pronto; garante que não repita um id em uso.
   function idLivre(id, usados) {
@@ -303,11 +305,11 @@
 
   const somar = (itens) => itens.reduce((s, x) => s + (x.preco || 0), 0);
 
-  function resumo(estado) {
-    const pegos = estado.itens.filter((x) => x.pego);
-    const estimativas = estado.itens.map((x) => estimar(estado, x));
+  function resumo(estado, itens = estado.itens) {
+    const pegos = itens.filter((x) => x.pego);
+    const estimativas = itens.map((x) => estimar(estado, x));
     return {
-      total: estado.itens.length, pegos: pegos.length, valor: somar(pegos), semPreco: pegos.filter((x) => x.preco === null).length,
+      total: itens.length, pegos: pegos.length, valor: somar(pegos), semPreco: pegos.filter((x) => x.preco === null).length,
       estimado: estimativas.reduce((s, c) => s + (c || 0), 0), semEstimativa: estimativas.filter((c) => c === null).length,
     };
   }
@@ -318,13 +320,102 @@
     return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d;
   }
 
-  function novaCompra(estado, itens, { data, total, id, mercado }) {
+  function novaCompra(estado, itens, { data, total, id, mercado, nome }) {
     if (!dataValida(data)) throw new Error('Data da compra inválida.');
     return {
-      id: idLivre(id, idsDe(estado.historico)), data, total: centavosValidos(total) ? total : somar(itens), mercado: mercado || null,
+      id: idLivre(id, idsDe(estado.historico)), nome: nome || null, data, total: centavosValidos(total) ? total : somar(itens), mercado: mercado || null,
       itens: itens.map(({ nome, qtd, un, corredor, preco }) => ({ nome, qtd, un, corredor, preco })),
     };
   }
+
+  // ---------- listas ----------
+
+  const listaAtual = (estado) => (estado.listas || []).find((l) => l.id === estado.atual) || null;
+
+  function exigirData(data) {
+    if (!dataValida(data)) throw new Error('Data da lista inválida.');
+  }
+
+  // Volta ao início. Itens sem lista (não deveria haver) ganham uma, para não sumirem.
+  function fecharLista(estado) {
+    const listas = estado.listas || [];
+    const aberta = listaAtual(estado);
+    if (!aberta) {
+      if (!estado.itens.length) return estado.atual ? { ...estado, atual: null } : estado;
+      const solta = { id: idLivre('lista', idsDe(listas)), nome: null, data: null, itens: estado.itens };
+      return { ...estado, listas: [...listas, solta], atual: null, itens: [] };
+    }
+    const guardadas = !estado.itens.length && !aberta.nome
+      ? listas.filter((l) => l !== aberta)
+      : listas.map((l) => (l === aberta ? { ...l, itens: estado.itens } : l));
+    return { ...estado, listas: guardadas, atual: null, itens: [] };
+  }
+
+  function abrirNova(estado, { id, data, nome }, itens) {
+    exigirData(data);
+    const usados = idsDe(estado.listas || []); // antes de fechar: não reaproveita o id da que sair
+    const e = fecharLista(estado);
+    e.listas.forEach((l) => usados.add(l.id));
+    const lista = { id: idLivre(id, usados), nome: limparNome(nome) || null, data, itens: [] };
+    return { ...e, listas: [...e.listas, lista], atual: lista.id, itens };
+  }
+
+  const novaLista = (estado, opcoes) => abrirNova(estado, opcoes || {}, []);
+
+  function abrirLista(estado, id) {
+    if (id === estado.atual || !(estado.listas || []).some((l) => l.id === id)) return estado;
+    const e = fecharLista(estado);
+    const { itens } = e.listas.find((l) => l.id === id);
+    return { ...e, listas: e.listas.map((l) => (l.id === id ? { ...l, itens: [] } : l)), atual: id, itens };
+  }
+
+  function renomearLista(estado, id, nome) {
+    if (!(estado.listas || []).some((l) => l.id === id)) return estado;
+    return { ...estado, listas: estado.listas.map((l) => (l.id === id ? { ...l, nome: limparNome(nome) || null } : l)) };
+  }
+
+  function apagarLista(estado, id) {
+    if (!(estado.listas || []).some((l) => l.id === id)) return estado;
+    const e = { ...estado, listas: estado.listas.filter((l) => l.id !== id) };
+    return id === estado.atual ? { ...e, atual: null, itens: [] } : e;
+  }
+
+  function apagarCompra(estado, id) {
+    const historico = estado.historico.filter((c) => c.id !== id);
+    return historico.length === estado.historico.length ? estado : { ...estado, historico };
+  }
+
+  // Abre uma lista nova com os itens de uma compra feita, sem preço e sem marcar.
+  function usarDeNovo(estado, idCompra, { id, data, novoId } = {}) {
+    const compra = estado.historico.find((c) => c.id === idCompra);
+    if (!compra) return estado;
+    const usados = new Set();
+    let { catalogo } = estado;
+    const itens = compra.itens.map(({ nome, qtd, un, corredor }) => {
+      const k = chave(nome);
+      if (!ler(catalogo, k)) catalogo = com(catalogo, k, novoProduto(nome, un, corredor));
+      return { id: idLivre(novoId, usados), nome, qtd, un, corredor, preco: null, pego: false };
+    });
+    return { ...abrirNova(estado, { id, data, nome: compra.nome }, itens), catalogo };
+  }
+
+  // Mais nova primeiro; na mesma data, a criada por último. Sem data vem antes.
+  function recentes(lista) {
+    const quando = (x) => x.data || '9999';
+    return lista.map((x, i) => ({ x, i })).sort((a, b) => (quando(a.x) < quando(b.x) ? 1 : quando(a.x) > quando(b.x) ? -1 : b.i - a.i)).map(({ x }) => x);
+  }
+
+  function minhasListas(estado) {
+    return {
+      abertas: recentes(estado.listas || []).map((l) => {
+        const { total, pegos, estimado } = resumo(estado, l.id === estado.atual ? estado.itens : l.itens);
+        return { id: l.id, nome: l.nome, data: l.data, total, pegos, estimado };
+      }),
+      feitas: recentes(estado.historico).map((c) => ({ id: c.id, nome: c.nome || null, data: c.data, total: c.total, mercado: c.mercado || null, quantos: c.itens.length })),
+    };
+  }
+
+  // ---------- fim da compra ----------
 
   // Mercado informado na compra; o já conhecido conserva o nome guardado.
   function anotarMercado(estado, nome) {
@@ -340,7 +431,7 @@
     const pegos = estado.itens.filter((x) => x.pego);
     if (!pegos.length) return estado;
     const mercado = anotarMercado(estado, opcoes && opcoes.mercado);
-    const compra = novaCompra(estado, pegos, { ...opcoes, mercado: mercado.nome });
+    const compra = novaCompra(estado, pegos, { ...opcoes, mercado: mercado.nome, nome: (listaAtual(estado) || {}).nome });
     let catalogo = estado.catalogo;
     const contados = new Set();
     for (const x of pegos) {
@@ -349,7 +440,9 @@
       catalogo = com(catalogo, k, { ...comPreco(p, precoPorBase(x.qtd, x.un, x.preco), compra.data, mercado.k), vezes: p.vezes + (contados.has(k) ? 0 : 1) });
       contados.add(k);
     }
-    return { ...estado, itens: estado.itens.filter((x) => !x.pego), historico: [...estado.historico, compra], catalogo, mercados: mercado.mercados };
+    const itens = estado.itens.filter((x) => !x.pego);
+    const novo = { ...estado, itens, historico: [...estado.historico, compra], catalogo, mercados: mercado.mercados };
+    return itens.length ? novo : apagarLista(novo, estado.atual);
   }
 
   function sugestoes(estado, limite = 12) {
@@ -398,11 +491,13 @@
     const kn = chave(novo.nome);
     if (kn !== k && tem(estado.catalogo, kn)) throw new Error('Já existe um produto com esse nome.');
     const apelidos = Object.fromEntries(Object.entries(estado.apelidos || {}).map(([a, alvo]) => [a, alvo === k ? kn : alvo]));
+    const acertar = (itens) => itens.map((x) => (chave(x.nome) === k ? { ...x, nome: novo.nome, corredor: novo.corredor } : x));
     return {
       ...estado,
       catalogo: com(filtrarMapa(estado.catalogo, (c) => c !== k), kn, novo),
       apelidos,
-      itens: estado.itens.map((x) => (chave(x.nome) === k ? { ...x, nome: novo.nome, corredor: novo.corredor } : x)),
+      itens: acertar(estado.itens),
+      listas: (estado.listas || []).map((l) => ({ ...l, itens: acertar(l.itens) })),
     };
   }
 
@@ -482,23 +577,29 @@
     }).filter((m) => m.comPreco).sort((a, b) => b.comPreco - a.comPreco || a.estimado - b.estimado || porNome(a, b));
   }
 
-  // Procura um mercado conhecido só no cabeçalho: "Extra" ou "Dia" também aparecem
-  // em nome de produto e de rua. Com dois candidatos diferentes, não escolhe.
-  function acharMercado(estado, texto) {
-    if (typeof texto !== 'string') return null;
+  // Linhas antes do primeiro item, sem as de endereço.
+  function linhasDoTopo(texto) {
     const topo = [];
     for (const bruta of texto.slice(0, 4000).split(/[\r\n]+/)) {
-      const linha = espacos(bruta).slice(0, 300);
+      const linha = arrumarLinha(espacos(bruta));
       const k = chave(linha);
       if (!k) continue;
       const detalhe = COM_X.exec(linha) || SEM_X.exec(linha);
-      if (detalhe || /^qtde?\b/.test(k)) {
+      if (detalhe || /^qtde?\b/.test(k) || (topo.length && SIGLAS.has(k.toUpperCase()))) {
         if (!detalhe || !/\p{L}/u.test(detalhe[1])) topo.pop(); // era o nome do primeiro produto
         break;
       }
       if (topo.length >= 12 || /^(item|cod|codigo|#)(\W|$)|\(\s*cod|^(0\d\d )?\d{7,14} /.test(k)) break;
-      topo.push(/^(r|rua|av|avenida|rod|rodovia|praca|travessa|estrada|endereco|bairro)\b/.test(k) ? '' : ` ${palavras(linha).join(' ')} `);
+      topo.push(/^(r|rua|av|avenida|rod|rodovia|pc|pca|praca|travessa|estrada|endereco|bairro)\b/.test(k) ? '' : linha);
     }
+    return topo.filter(Boolean);
+  }
+
+  // Procura um mercado conhecido só no cabeçalho: "Extra" ou "Dia" também aparecem
+  // em nome de produto e de rua. Com dois candidatos diferentes, não escolhe.
+  function acharMercado(estado, texto) {
+    if (typeof texto !== 'string') return null;
+    const topo = linhasDoTopo(texto).map((l) => ` ${palavras(l).join(' ')} `);
     const achados = mercados(estado).map((m) => ({ nome: m.nome, frase: ` ${palavras(m.nome).join(' ')} ` }))
       .filter((m) => m.frase.trim() && topo.some((l) => l.includes(m.frase)))
       .sort((a, b) => b.frase.length - a.frase.length);
@@ -532,7 +633,7 @@
     'sub ?-?total', 'total', 'valor', 'vl', 'desc(?:onto)?s?\\b', 'acresc', 'troco', 'dinheiro', 'cartao', 'credito', 'debito', 'pix\\b', 'visa\\b', 'mastercard', 'elo\\b', 'parcel',
     'vale ', 'pag(?:amento|o|ar)', 'forma (?:de )?pag', 'icms', 'trib', 'lei ', 'fonte', 'nfc', 'nf-?e', 'nota fiscal', 'sat\\b', 'danfe', 'documento', 'cupom', 'extrato n', 'protocolo',
     'serie', 'emissao', 'data\\b', 'hora\\b', 'operador', 'caixa:? ?\\d', 'pdv', 'loja', 'endereco', 'rua ', 'av\\.? ', 'avenida', 'rodovia', 'cep\\b', 'tel\\b', 'telefone', 'fone', 'item\\b', 'itens',
-    '#', 'cod(?:igo)?\\b', 'descricao', 'qtde?\\b', 'quantidade', 'consult', 'volte', 'obrigad', 'aliquota', 'ie\\b', 'im\\b', 'arredond',
+    '#', 'cod(?:igo)?\\b', 'descricao', 'qtde?\\b', 'quantidade', 'consult', 'volte', 'obrigad', 'aliquota', 'ie\\b', 'im\\b', 'arredond', 'em cart', 'seu total', 'saldo', 'vencimento',
   ].join('|') + ')|cnpj|\\bcpf\\b|www\\.|http|tributos|chave de acesso|inscricao|consumidor|total de itens');
 
   const lerDigitos = (t) => t.replace(/[Oo]/g, '0').replace(/[Il|]/g, '1').replace(/S/g, '5').replace(/B/g, '8');
@@ -548,16 +649,26 @@
     const n = Number(d.replace(',', '.'));
     if (/[.,]/.test(d)) return [{ valor: n, certo: d === t }];
     const lista = d.length > 1 && d[0] === '0' ? [] : [{ valor: n, certo: d === t }];
-    if (un === 'kg' && d.length >= 4) lista.push({ valor: n / 1000, certo: false }); // vírgula sumiu
+    if (d.length >= 4) lista.push({ valor: n / 1000, certo: false }); // vírgula sumiu
     return lista;
   }
 
-  const fecha = (qtd, precoUn, total) => Math.abs(qtd * precoUn - total) <= 1.01;
+  // Um centavo de folga só para o arredondamento; uma unidade tem que bater exata.
+  const fecha = (qtd, precoUn, total) => Math.abs(qtd * precoUn - total) <= (qtd === 1 ? 0.01 : 1.01);
+
+  // A conta não fechou: a linha vai para o usuário conferir. Sem total legível, vai
+  // sem preço algum, para um valor mal lido não ser guardado calado.
+  function emDuvida(qtd, un, precoUn, total) {
+    const temTotal = total !== null && total > 0;
+    return { qtd, un, precoUn: temTotal ? precoUn : null, total: temTotal ? total : null, conferido: true, duvida: true };
+  }
+
+  const semDecimais = (qtdTxt) => !/[.,]/.test(qtdTxt) || /[.,]0+$/.test(lerDigitos(qtdTxt));
 
   // cauda: o que vem depois do unitário; o total é o valor que fecha a conta.
-  function montarDetalhe(qtdTxt, sigla, unitTxt, cauda, exigeTotal) {
-    const qtdDecimal = /[.,]/.test(qtdTxt) && !/[.,]0+$/.test(lerDigitos(qtdTxt));
-    const un = sigla ? SIGLAS.get(sigla.toUpperCase()) : qtdDecimal ? 'kg' : 'un';
+  // unLinha: unidade impressa sozinha na linha de cima, se houver.
+  function montarDetalhe(qtdTxt, sigla, unitTxt, cauda, semX, unLinha) {
+    const un = sigla ? SIGLAS.get(sigla.toUpperCase()) : unLinha || (semDecimais(qtdTxt) ? 'un' : 'kg');
     const unit = lerDinheiro(unitTxt);
     const qtds = lerQtdNota(qtdTxt, un).filter((q) => q.valor > 0 && q.valor <= QTD_MAX);
     const resto = cauda.replace(/\([^)]*\)/g, ' ').replace(/R\$\s*/g, '');
@@ -570,7 +681,11 @@
       }
     }
     const ilegivel = totais.length || fichas.some((f) => /\d[.,]|[.,]\d/.test(f));
-    if (exigeTotal || ilegivel || !unit.certo || qtds.length !== 1 || !qtds[0].certo) return null;
+    if (semX || ilegivel || !unit.certo || qtds.length !== 1 || !qtds[0].certo) {
+      // sem "x" nem unidade, dois valores soltos podem ser qualquer coisa (tributos...)
+      const pareceItem = !semX || sigla || unLinha || /[.,]\S{3}$/.test(qtdTxt);
+      return qtds.length && pareceItem ? emDuvida(qtds[qtds.length - 1].valor, un, unit.valor, totais.length ? totais[totais.length - 1].valor : null) : null;
+    }
     return { qtd: qtds[0].valor, un, precoUn: unit.valor, total: Math.round(arredondar(qtds[0].valor * unit.valor)), conferido: false };
   }
 
@@ -585,7 +700,7 @@
     }
     const m = FICHA_DINHEIRO.exec(totalTxt);
     const total = m ? lerDinheiro(m[1]).valor : -1;
-    return fecha(qtd, unit, total) ? { qtd, un, precoUn: Math.round(unit), total, conferido: true } : null;
+    return fecha(qtd, unit, total) ? { qtd, un, precoUn: Math.round(unit), total, conferido: true } : emDuvida(qtd, un, Math.round(unit), total);
   }
 
   // Separa nº do item e código de barras do nome impresso.
@@ -601,8 +716,8 @@
       t = t.slice(n[0].length);
     }
     if (eCodigo(t)) {
-      codigo = true;
-      t = t.replace(/^\S+\s*/, '');
+      codigo = t.split(' ')[0];
+      t = t.slice(codigo.length).trim();
     }
     let valor = null;
     const v = VALOR_FINAL.exec(t);
@@ -615,14 +730,82 @@
     return { nome: legivel ? t : '', numero, codigo, valor };
   }
 
+  // "RS 8,64" é "R$ 8,64"; "4, 99" e "9 ,98" são números que o OCR partiu.
+  function arrumarLinha(texto) {
+    return texto.trim().slice(0, 300)
+      .replace(/(^|\s)[RAH][S5$]\s?(?=[0-9OoIl|SB.]+\s?[.,]\s?[0-9OoIl|SB]{2})/g, '$1R$ ')
+      .replace(/(\d)\s?([.,])\s(\d{2,3})(?![\d\p{L}.,])/gu, '$1$2$3')
+      .replace(/(\d)\s([.,])(\d{2,3})(?![\d\p{L}.,])/gu, '$1$2$3');
+  }
+
+  // "12345 BISCOITO DOCE          XO AB": letras soltas, longe do nome, são sujeira.
+  function tirarSobra(linha) {
+    const m = /^(\s*\d{2,8}\s+\p{L}.*?\S)\s{5,}((?:\p{L}{1,3}\s*){1,2})$/u.exec(linha.slice(0, 300));
+    return m && !m[2].trim().split(/\s+/).some((p) => SIGLAS.has(p.toUpperCase())) ? m[1] : linha;
+  }
+
+  // Unidade sozinha na linha, abaixo do nome. '' quando é curta mas ilegível.
+  function lerUnidadeSolta(linha, comCodigo) {
+    const t = linha.replace(/[^\p{L}\d]/gu, '').toUpperCase();
+    if (/^(KS|KE|KB|K5|K0|KO|XE|XG|RG)$/.test(t)) return 'kg';
+    if (SIGLAS.has(t)) return SIGLAS.get(t);
+    return comCodigo && /^\p{L}{1,3}$/u.test(t) ? '' : null;
+  }
+
+  // Item anunciado (nome e unidade) cujos números não formam uma linha legível.
+  function detalheIlegivel(linha, un) {
+    const fichas = linha.replace(/R\$\s*/g, '').split(/\s+/);
+    const temQtd = new RegExp(`^${D}{1,5}[.,]${D}{3}$`).test(fichas[0]);
+    const qtd = temQtd ? Number(lerDigitos(fichas[0]).replace(',', '.')) : 1;
+    const m = FICHA_DINHEIRO.exec(fichas[fichas.length - 1]);
+    const total = m && /[.,]/.test(m[1]) && fichas.length > 1 ? lerDinheiro(m[1]).valor : null;
+    return emDuvida(qtd > 0 ? qtd : 1, un || 'un', total && qtd > 0 ? Math.round(total / qtd) : null, total);
+  }
+
+  // Linhas em dúvida se resolvem quando só uma leitura faz a soma dar o total da nota.
+  function resolverPelaSoma(itens, total) {
+    const duvidas = itens.filter((x) => x.duvida);
+    if (!total || !duvidas.length || duvidas.length > 6 || duvidas.some((x) => x.total === null)) return;
+    const certos = itens.reduce((s, x) => s + (x.duvida ? 0 : x.total), 0);
+    const opcoes = duvidas.map((x) => [...new Set([x.total, Math.round(arredondar(x.qtd * x.precoUn))])]);
+    let achadas = [[]];
+    for (const o of opcoes) achadas = achadas.flatMap((a) => o.map((t) => [...a, t]));
+    achadas = achadas.filter((a) => certos + a.reduce((s, t) => s + t, 0) === total);
+    if (achadas.length !== 1) return;
+    duvidas.forEach((x, i) => {
+      const t = achadas[0][i];
+      const unitario = Math.round(t / x.qtd);
+      // com peso, a soma confirma o total mas não diz se o erro é do peso ou do preço
+      if (t !== Math.round(arredondar(x.qtd * x.precoUn)) && !Number.isInteger(x.qtd)) return;
+      if (t !== x.total) x.total = t;
+      else x.precoUn = unitario;
+      delete x.duvida;
+    });
+  }
+
+  function juntarIguais(itens) {
+    const saida = [];
+    for (const x of itens) {
+      const igual = !x.linha.duvida && saida.find((y) => !y.linha.duvida && y.linha.un === x.linha.un && y.linha.precoUn === x.linha.precoUn
+        && (chave(y.linha.nome) === chave(x.linha.nome) || (x.codigo && x.codigo === y.codigo)));
+      if (igual) {
+        igual.linha.qtd = arredondar(igual.linha.qtd + x.linha.qtd);
+        igual.linha.total += x.linha.total;
+      } else saida.push(x);
+    }
+    return saida;
+  }
+
+  // Devolve também linhas com `duvida: true`: a conta não fechou e o usuário confere.
   function interpretarNota(texto) {
     if (typeof texto !== 'string') return [];
     const fichasSefaz = [];
     const linhas = texto.normalize('NFC')
       .replace(/\u0001/g, ' ')
-      .replace(/[^\S\r\n]+/g, ' ')
+      .split(/[\r\n]+/).map(tirarSobra).join('\n')
+      .replace(/[^\S\n]+/g, ' ')
       .replace(SEFAZ, (...m) => `\n\u0001${fichasSefaz.push(detalheSefaz(m)) - 1}\n`)
-      .split(/[\r\n]+/);
+      .split(/\n+/);
     const itens = [];
     let pendente = null; // nome lido, à espera da linha de quantidade e valor
     let aberto = null; // item sem total impresso: a linha seguinte pode trazê-lo
@@ -631,17 +814,18 @@
       pendente = null;
       aberto = null;
       if (!detalhe || !nome || !nome.nome) return;
-      if (nome.valor !== null && !fecha(1, nome.valor, detalhe.total)) return;
-      const item = { numero: nome.numero, linha: { nome: nome.nome, qtd: arredondar(detalhe.qtd), un: detalhe.un, precoUn: detalhe.precoUn, total: detalhe.total } };
+      if (nome.valor !== null && (detalhe.duvida || !fecha(1, nome.valor, detalhe.total))) return;
+      const { qtd, un, precoUn, total, conferido, duvida } = detalhe;
+      const linha = { nome: nome.nome, qtd: arredondar(qtd), un, precoUn, total };
+      if (duvida) linha.duvida = true;
+      // unidade ilegível com quantidade inteira: pode ser kg ou un
+      const item = { numero: nome.numero, codigo: nome.codigo === true ? '' : nome.codigo, unIncerta: nome.un === '' && Number.isInteger(qtd), linha };
       itens.push(item);
-      if (!detalhe.conferido) aberto = item;
+      if (!conferido) aberto = item;
     };
 
     for (const bruta of linhas) {
-      // junta números que o OCR partiu: "4, 99", "9 ,98"
-      const linha = bruta.trim().slice(0, 300)
-        .replace(/(\d)\s?([.,])\s(\d{2,3})(?![\d\p{L}.,])/gu, '$1$2$3')
-        .replace(/(\d)\s([.,])(\d{2,3})(?![\d\p{L}.,])/gu, '$1$2$3');
+      const linha = arrumarLinha(bruta);
       if (!linha) continue;
       if (linha[0] === '\u0001') {
         fechar(fichasSefaz[Number(linha.slice(1))], pendente);
@@ -660,7 +844,8 @@
         const item = aberto;
         aberto = null;
         if (so && /[.,]/.test(so[1])) {
-          if (!fecha(1, lerDinheiro(so[1]).valor, item.linha.total)) itens.splice(itens.indexOf(item), 1);
+          const { valor } = lerDinheiro(so[1]);
+          if (!fecha(1, valor, item.linha.total)) Object.assign(item.linha, { total: valor, duvida: true });
           continue;
         }
       }
@@ -668,23 +853,63 @@
         pendente = null;
         continue;
       }
+      const solta = pendente && pendente.un === undefined ? lerUnidadeSolta(linha, pendente.comCodigo) : null;
+      if (solta !== null) {
+        // neste formato o nome sempre vem depois do código, mesmo curto
+        pendente = { ...pendente, un: solta, nome: pendente.nome.replace(/^\d{2,8}\s+(?=\p{L})/u, (c) => { pendente.codigo = pendente.codigo || c.trim(); return ''; }), codigo: pendente.codigo };
+        continue;
+      }
       const comX = COM_X.exec(linha);
       const m = comX || SEM_X.exec(linha);
       if (m) {
         const antes = lerNomeNota(m[1]);
         const nome = antes.nome ? antes : /\p{L}/u.test(m[1]) ? null : pendente;
-        fechar(montarDetalhe(m[2], m[3], m[4], m[5], !comX), nome);
+        fechar(montarDetalhe(m[2], m[3], m[4], m[5], !comX, nome && nome.un), nome);
         continue;
       }
       const nome = lerNomeNota(linha);
       if (nome.nome) {
-        const continua = pendente && pendente.codigo && !nome.codigo && pendente.valor === null;
-        pendente = continua ? { ...pendente, nome: pendente.nome + ' ' + nome.nome, valor: nome.valor, codigo: false } : nome;
+        const continua = pendente && pendente.comCodigo && !pendente.juntou && pendente.un === undefined && !nome.codigo && pendente.valor === null;
+        pendente = continua ? { ...pendente, nome: pendente.nome + ' ' + nome.nome, valor: nome.valor, juntou: true } : { ...nome, comCodigo: !!nome.codigo };
+      } else if (pendente && pendente.un !== undefined && /\d/.test(linha) && !/-\s*\d/.test(linha)) {
+        fechar(detalheIlegivel(linha, pendente.un), pendente);
       } else if (!/^[\d\s]+$/.test(linha)) {
         pendente = null; // linha ilegível: não emprestar o nome anterior ao próximo preço
       }
     }
-    return itens.map((x) => x.linha);
+    resolverPelaSoma(itens.map((x) => x.linha), dadosDaNota(texto).total);
+    itens.forEach((x) => { if (x.unIncerta) x.linha.duvida = true; });
+    return juntarIguais(itens).map((x) => x.linha);
+  }
+
+  // total: a soma dos itens, antes de descontos. aPagar: o que foi cobrado.
+  function dadosDaNota(texto) {
+    if (typeof texto !== 'string') return { data: null, total: null, aPagar: null, cabecalho: '' };
+    const linhas = texto.normalize('NFC').split(/[\r\n]+/).map((l) => arrumarLinha(espacos(l))).filter(Boolean);
+    const datas = [];
+    const valores = {};
+    linhas.forEach((linha, i) => {
+      const k = chave(linha);
+      if (/venc|vcto|cart|parcel|valid|nasc|saldo/.test(k)) return;
+      const d = /(?:^|[^\d/.-])(\d{2})[/.-](\d{2})[/.-](20\d{2}|\d{2})(?![\d/.-])/.exec(linha);
+      if (d) {
+        const data = `${d[3].length === 2 ? '20' + d[3] : d[3]}-${d[2]}-${d[1]}`;
+        if (dataValida(data)) datas.push({ data, forte: /\bdata\b|emiss|\d{2}:\d{2}/.test(k) });
+      }
+      if (/itens|tribut|imposto|unit|seu total/.test(k)) return;
+      const tipo = /^\W*sub ?-?total/.test(k) ? 'sub' : /^\W*(valor|total) a pagar/.test(k) ? 'pagar' : /^\W*(valor )?total\b/.test(k) ? 'total' : null;
+      if (!tipo || valores[tipo] !== undefined) return;
+      const ler1 = (l) => { const m = FICHA_DINHEIRO.exec(l.replace(/^.*\s/, '').replace(/^R\$/, '')); return m && /[.,]/.test(m[1]) ? lerDinheiro(m[1]) : null; };
+      const seguinte = linhas[i + 1] || '';
+      const v = ler1(linha) || (!/\d/.test(linha) && !/\p{L}{2}/u.test(seguinte) ? ler1(seguinte) : null);
+      if (v && v.certo && v.valor > 0) valores[tipo] = v.valor;
+    });
+    const primeiro = (...tipos) => { const t = tipos.find((x) => valores[x] !== undefined); return t ? valores[t] : null; };
+    const cabecalho = linhasDoTopo(texto).filter((l) => !IGNORAR.test(chave(l)) && /\p{L}{3}/u.test(l)).join('\n');
+    return {
+      data: ((datas.find((d) => d.forte) || datas[0]) || { data: null }).data,
+      total: primeiro('sub', 'total', 'pagar'), aPagar: primeiro('pagar', 'total', 'sub'), cabecalho,
+    };
   }
 
   function produtoDaNota(estado, nome) {
@@ -740,23 +965,54 @@
     };
   }
 
-  function normalizar(obj) {
-    const o = ehObjeto(obj) ? { historico: [], catalogo: {}, apelidos: {}, mercados: {}, ...obj } : {};
-    if (o.v !== 1 || !Array.isArray(o.itens) || !Array.isArray(o.historico) || !ehObjeto(o.catalogo) || !ehObjeto(o.apelidos) || !ehObjeto(o.mercados)) {
-      throw new Error('Isto não parece um backup da Lista de Mercado.');
-    }
-    const idsItens = new Set();
+  function normalizarItens(lista) {
+    const ids = new Set();
     const itens = [];
-    for (const x of o.itens) {
+    for (const x of lista) {
       const linha = normalizarLinha(x);
-      if (linha) itens.push({ id: idLivre(x.id, idsItens), ...linha, pego: x.pego === true });
+      if (linha) itens.push({ id: idLivre(x.id, ids), ...linha, pego: x.pego === true });
+    }
+    return itens;
+  }
+
+  // Itens soltos (estado das versões 1 e 2, ou `atual` que não existe) viram uma
+  // lista em aberto. `hoje` é a data dada a ela; sem isso, fica null.
+  function normalizarListas(o, hoje) {
+    const usados = new Set();
+    const listas = [];
+    let atual = null;
+    let itens = [];
+    for (const l of o.listas) {
+      if (!ehObjeto(l)) continue;
+      const lista = { id: idLivre(l.id, usados), nome: limparNome(l.nome) || null, data: dataValida(l.data) ? l.data : null, itens: [] };
+      const dela = Array.isArray(l.itens) ? l.itens : [];
+      if (atual === null && o.atual !== null && o.atual !== undefined && l.id === o.atual) {
+        atual = lista.id;
+        const ids = new Set(o.itens.filter(ehObjeto).map((x) => x.id));
+        itens = normalizarItens([...o.itens, ...dela.filter((x) => ehObjeto(x) && !ids.has(x.id))]);
+      } else {
+        lista.itens = normalizarItens(dela);
+      }
+      listas.push(lista);
+    }
+    if (atual === null) {
+      const soltos = normalizarItens(o.itens);
+      if (soltos.length) listas.push({ id: idLivre('lista', usados), nome: null, data: dataValida(hoje) ? hoje : null, itens: soltos });
+    }
+    return { itens, listas, atual };
+  }
+
+  function normalizar(obj, hoje) {
+    const o = ehObjeto(obj) ? { historico: [], catalogo: {}, apelidos: {}, mercados: {}, listas: [], ...obj } : {};
+    if (o.v !== 1 || !Array.isArray(o.itens) || !Array.isArray(o.historico) || !Array.isArray(o.listas) || !ehObjeto(o.catalogo) || !ehObjeto(o.apelidos) || !ehObjeto(o.mercados)) {
+      throw new Error('Isto não parece um backup da Lista de Mercado.');
     }
     const idsHistorico = new Set();
     const historico = [];
     for (const c of o.historico) {
       if (!ehObjeto(c) || !dataValida(c.data)) continue;
       const linhas = (Array.isArray(c.itens) ? c.itens : []).map(normalizarLinha).filter(Boolean);
-      historico.push({ id: idLivre(c.id, idsHistorico), data: c.data, total: centavosValidos(c.total) ? c.total : somar(linhas), mercado: limparNome(c.mercado) || null, itens: linhas });
+      historico.push({ id: idLivre(c.id, idsHistorico), nome: limparNome(c.nome) || null, data: c.data, total: centavosValidos(c.total) ? c.total : somar(linhas), mercado: limparNome(c.mercado) || null, itens: linhas });
     }
     const nomesMercado = new Map();
     for (const nome of Object.values(o.mercados)) {
@@ -784,7 +1040,7 @@
     const apelidos = Object.fromEntries(Object.entries(o.apelidos)
       .filter(([a, alvo]) => chave(a) && typeof alvo === 'string' && mapa.has(alvo)).map(([a, alvo]) => [chave(a), alvo]));
     const tema = ehObjeto(o.cfg) && TEMAS.includes(o.cfg.tema) ? o.cfg.tema : 'auto';
-    return { v: 1, itens, historico, catalogo: Object.fromEntries(mapa), apelidos, mercados: Object.fromEntries(nomesMercado), cfg: { tema } };
+    return { v: 1, ...normalizarListas(o, hoje), historico, catalogo: Object.fromEntries(mapa), apelidos, mercados: Object.fromEntries(nomesMercado), cfg: { tema } };
   }
 
   // ---------- dinheiro ----------
@@ -810,8 +1066,9 @@
   const Mercado = Object.freeze({
     CORREDORES, UNIDADES, novoEstado, normalizar, chave, adivinharCorredor, interpretar, adicionar, editar, alternar, remover,
     porCorredor, resumo, estimar, finalizar, sugestoes, criarProduto, editarProduto, removerProduto, produtos, marcarProduto,
-    interpretarNota, casarNota, importarNota, lerPreco, fmt,
+    interpretarNota, dadosDaNota, casarNota, importarNota, lerPreco, fmt,
     mercados, renomearMercado, removerMercado, compararProduto, compararLista, acharMercado,
+    novaLista, abrirLista, fecharLista, renomearLista, apagarLista, apagarCompra, usarDeNovo, minhasListas,
   });
   raiz.Mercado = Mercado;
   if (typeof module !== 'undefined' && module.exports) module.exports = Mercado;

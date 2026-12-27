@@ -1,6 +1,6 @@
 /* Service worker só do Mercado. Ao mudar qualquer arquivo: subir V aqui e os ?v= no index.html.
    Ao trocar os arquivos da pasta ocr/: subir OCR. */
-const V = '2';
+const V = '3';
 const PREFIXO = 'mercado-';
 const CACHE = PREFIXO + 'v' + V;
 const OCR = PREFIXO + 'ocr-1';

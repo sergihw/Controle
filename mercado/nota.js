@@ -15,6 +15,7 @@
 
   const erro = (codigo, mensagem) => Object.assign(new Error(mensagem), { codigo });
   const erroCancelado = () => Object.assign(erro('cancelado', 'Leitura cancelada.'), { name: 'AbortError' });
+  const erroCarregar = () => erro('carregar', 'Não foi possível carregar o leitor de notas. Na primeira vez é preciso ter internet.');
   const respirar = () => new Promise(r => setTimeout(r, 0));
   const limitar = (v, a, b) => v < a ? a : v > b ? b : v;
 
@@ -35,10 +36,28 @@
       s.onload = () => { s.remove(); ok(); };
       s.onerror = () => {
         s.remove(); scriptOcr = null;
-        falha(erro('carregar', 'Não foi possível carregar o leitor de notas. Na primeira vez é preciso ter internet.'));
+        falha(erroCarregar());
       };
       document.head.append(s);
     });
+  }
+
+  // Se o núcleo faltar, o tesseract.js fica esperando para sempre; melhor descobrir antes.
+  // O worker reaproveita esta cópia do cache do navegador ou do sw.js.
+  async function conferirNucleo() {
+    try {
+      const r = await fetch(BASE + 'tesseract-core-simd-lstm.wasm');
+      if (r.ok && new Uint8Array(await r.arrayBuffer())[1] === 0x61) return;   // começa com "\0asm"
+    } catch { /* cai no erro abaixo */ }
+    throw erroCarregar();
+  }
+
+  // O tesseract.js só entrega o worker depois de pronto. Aqui ele é guardado já na criação,
+  // para cancelar na hora e não deixar nada na memória quando a carga falha.
+  function criarOcr(tarefa, ...args) {
+    const Original = globalThis.Worker;
+    globalThis.Worker = function (...a) { return tarefa.worker = new Original(...a); };
+    try { return Tesseract.createWorker(...args); } finally { globalThis.Worker = Original; }
   }
 
   /* ---------- imagem ---------- */
@@ -92,7 +111,7 @@
 
   // Tom do papel em cada região, para tirar sombra e luz desigual.
   function fundoLocal({ px, w, h }) {
-    const lado = Math.max(16, Math.round(Math.min(w, h) / 24));
+    const lado = Math.max(16, Math.round(Math.min(w, h) / 34));
     const gw = Math.ceil(w / lado), gh = Math.ceil(h / lado);
     const g = new Float32Array(gw * gh);
     const hist = new Uint32Array(256);
@@ -387,9 +406,11 @@
     avisar(0.12);
 
     await ate(carregarScript());
-    let faixa = [0.12, 0.25];
+    await ate(conferirNucleo());
+    avisar(0.15);
+    let faixa = [0.23, 0.25];
     tarefa.sinal();
-    const criando = Tesseract.createWorker('por', 1, {
+    const criando = criarOcr(tarefa, 'por', 1, {
       workerPath: BASE + 'worker.min.js',
       corePath: BASE + 'tesseract-core-simd-lstm.js',
       langPath: BASE.slice(0, -1),
@@ -404,11 +425,9 @@
       },
       errorHandler: e => tarefa.falhar(erro('ocr', 'O leitor de notas falhou. Verifique a internet e tente de novo.', e)),
     }, { load_system_dawg: '0', load_freq_dawg: '0' });
-    // Se cancelar enquanto carrega, o worker é encerrado assim que existir.
-    criando.then(o => { if (tarefa.fim) o.terminate(); else tarefa.ocr = o; }, () => {});
     let ocr;
     try { ocr = await ate(criando); }
-    catch (e) { throw e?.codigo ? e : erro('carregar', 'Não foi possível carregar o leitor de notas. Na primeira vez é preciso ter internet.'); }
+    catch (e) { throw e?.codigo ? e : erroCarregar(); }
     await ate(ocr.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1', user_defined_dpi: '300' }));
 
     const reconhecer = async imagem => (await ate(ocr.recognize(emPgm(imagem), {}, { text: true }))).data;
@@ -437,7 +456,7 @@
 
   function ler(arquivo, aoProgredir) {
     cancelar();
-    const tarefa = { fim: false, ocr: null };
+    const tarefa = { fim: false, worker: null };
     tarefa.interrupcao = new Promise((_, falha) => { tarefa.falhar = falha; });
     tarefa.interrupcao.catch(() => {});
     tarefa.sinal = () => {
@@ -455,8 +474,8 @@
     return executar(tarefa, arquivo, avisar).finally(() => {
       tarefa.fim = true;
       clearTimeout(tarefa.vigia);
-      tarefa.ocr?.terminate();         // encerra o worker e devolve toda a memória do OCR
-      tarefa.ocr = null;
+      tarefa.worker?.terminate();      // encerra o worker e devolve toda a memória do OCR
+      tarefa.worker = null;
       if (atual === tarefa) atual = null;
     });
   }

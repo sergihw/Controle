@@ -20,7 +20,7 @@ test('script clássico, sem vazar globais', () => {
   const ctx = vm.createContext({});
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../logica.js'), 'utf8'), ctx);
   assert.deepEqual(Object.keys(ctx), ['Mercado']);
-  assert.deepEqual(M.novoEstado(), { v: 1, itens: [], historico: [], catalogo: {}, apelidos: {}, mercados: {}, cfg: { tema: 'auto' } });
+  assert.deepEqual(M.novoEstado(), { v: 1, itens: [], listas: [], atual: null, historico: [], catalogo: {}, apelidos: {}, mercados: {}, cfg: { tema: 'auto' } });
 });
 
 test('chave', () => {
@@ -116,7 +116,7 @@ test('finalizar', () => {
   e = encadear(e, (s) => M.editar(s, 'i1', { preco: 900 }), (s) => M.alternar(s, 'i1'), (s) => M.alternar(s, 'i2'));
   const f = congelar(M.finalizar(e, { data: DATA, total: 1000, id: () => 'h1' }));
   assert.deepEqual(f.itens.map((i) => i.nome), ['Café']);
-  assert.deepEqual(f.historico, [{ id: 'h1', data: DATA, total: 1000, mercado: null, itens: [
+  assert.deepEqual(f.historico, [{ id: 'h1', nome: null, data: DATA, total: 1000, mercado: null, itens: [
     { nome: 'Leite', qtd: 2, un: 'un', corredor: 'Frios e laticínios', preco: 900 }, { nome: 'Pão', qtd: 1, un: 'un', corredor: 'Padaria', preco: null }] }]);
   assert.deepEqual([f.catalogo.leite.vezes, f.catalogo.leite.ultimoPreco, f.catalogo.pao.ultimoPreco, f.catalogo.cafe.vezes], [1, 450, null, 0]);
   // compra sem preço, em outra unidade: conserva unidade e preço
@@ -206,7 +206,7 @@ test('normalizar: rejeita o que não é backup', () => {
 });
 
 test('normalizar: ida e volta idêntica e conserto de campos', () => {
-  const e = encadear(lista('leite 2, pão'), (s) => M.alternar(s, 'i1'), (s) => M.finalizar(s, { data: DATA, total: 10, id: 'h' }), (s) => M.importarNota(s, [linhaNota()], { data: DATA }));
+  const e = encadear(lista('leite 2, pão', M.novaLista(M.novoEstado(), { id: 'l', data: DATA })), (s) => M.alternar(s, 'i1'), (s) => M.finalizar(s, { data: DATA, total: 10, id: 'h' }), (s) => M.importarNota(s, [linhaNota()], { data: DATA }));
   assert.deepEqual(M.normalizar(e), e);
   assert.notEqual(M.normalizar(e).itens[0], e.itens[0]);
   assert.deepEqual(M.normalizar({ v: 1, itens: [] }), M.novoEstado());
@@ -216,9 +216,9 @@ test('normalizar: ida e volta idêntica e conserto de campos', () => {
   historico: [null, { id: 'h', data: '2026-02-30', total: 1, itens: [] }, { data: '2026-02-28', total: 'x', itens: [{ nome: 'A', preco: 7 }, null] }],
   catalogo: { 'PÃO': { nome: 'Pão', vezes: -3, corredor: 1, un: null, ultimoPreco: 'x' }, ruim: null },
   apelidos: { 'PÃO FR': 'pao', x: 'sumiu', y: 3, z: '__proto__' } }));
-  assert.deepEqual(n.itens[0], { id: 'a', nome: 'Leite', qtd: 1, un: 'un', corredor: 'Frios e laticínios', preco: null, pego: false });
-  assert.equal(n.itens.length, 2);
-  assert.notEqual(n.itens[1].id, 'a');
+  assert.deepEqual(n.listas[0].itens[0], { id: 'a', nome: 'Leite', qtd: 1, un: 'un', corredor: 'Frios e laticínios', preco: null, pego: false });
+  assert.equal(n.listas[0].itens.length, 2);
+  assert.notEqual(n.listas[0].itens[1].id, 'a');
   assert.deepEqual([n.historico.length, n.historico[0].total], [1, 7]);
   assert.deepEqual(n.catalogo, { pao: { nome: 'Pão', corredor: 'Padaria', un: 'un', vezes: 0, ultimoPreco: null, precoData: null, precos: {} } });
   assert.deepEqual(n.apelidos, { 'pao fr': 'pao' });
@@ -338,7 +338,7 @@ Vl. Unit.:\u00a0\u00a04,99
 BANANA PRATA (Código: 77 ) Vl. Total
 Qtde.:0,532 UN: KG Vl. Unit.: 12,90 6,86`), esperado);
   assert.deepEqual(nota('LEITE INTEGRAL (Código: 1) Qtde.:2 UN: UN Vl. Unit.: 4,99 Vl. Total 9,98 BANANA PRATA (Código: 2) Qtde.:0,532 UN: KG Vl. Unit.: 12,90 Vl. Total 6,86'), esperado);
-  assert.deepEqual(nota('LEITE\nQtde.:2 UN: UN Vl. Unit.: 4,99 Vl. Total 99,8'), []);
+  assert.deepEqual(nota('LEITE\nQtde.:2 UN: UN Vl. Unit.: 4,99 Vl. Total 99,8'), [['LEITE', 2, 'un', null, null]]);
 });
 
 test('interpretarNota: corrige OCR só quando a conta confirma', () => {
@@ -347,8 +347,12 @@ test('interpretarNota: corrige OCR só quando a conta confirma', () => {
   assert.deepEqual(nota('BANANA\n0532 KG x 12,90 6,86'), [['BANANA', 0.532, 'kg', 1290, 686]]);
   assert.deepEqual(nota('CAFE 500G\n2 UN x 4, 99 9 ,98'), [['CAFE 500G', 2, 'un', 499, 998]]);
   assert.deepEqual(nota('PAO FRANCES\nO,532 KC X 12,90 6,86'), [['PAO FRANCES', 0.532, 'kg', 1290, 686]]);
-  for (const t of ['2 UN x 499', 'l UN x 18,9O', '2 UN x 4,99 9,9?', '2 UN x 4,99 8,98', '2 UN x 4,9', '2 UN x 4,99 -9,98', '0 UN x 4,99 0,00', '2 UN x ?,99 9,98'])
-    assert.deepEqual(nota('CAFE 500G\n' + t), [], t);
+  // a conta não fecha: vai marcada; sem total legível, vai sem preço nenhum
+  for (const [t, qtd, precoUn, total] of [['2 UN x 499', 2, null, null], ['l UN x 18,9O', 1, null, null], ['2 UN x 4,99 9,9?', 2, null, null], ['2 UN x 4,99 8,98', 2, 499, 898], ['1 UN x 3,98 3,99', 1, 398, 399]])
+    assert.deepEqual(M.interpretarNota('CAFE 500G\n' + t), [{ nome: 'CAFE 500G', qtd, un: 'un', precoUn, total, duvida: true }], t);
+  for (const t of ['2 UN x 4,9', '2 UN x 4,99 -9,98', '0 UN x 4,99 0,00', '2 UN x ?,99 9,98']) assert.deepEqual(nota('CAFE 500G\n' + t), [], t);
+  // duas colunas de valores sem unidade não viram item
+  assert.deepEqual(nota('Federal 2 10,00 30,00'), []);
 });
 
 test('interpretarNota: linha ilegível não troca preço entre produtos', () => {
@@ -358,7 +362,7 @@ test('interpretarNota: linha ilegível não troca preço entre produtos', () => 
   // quantidade impressa ANTES do nome: o total ao lado do nome denuncia o desencontro
   assert.deepEqual(nota('2 UN X 4,99\nLEITE 9,98\n3 UN X 2,00\nPAO 6,00'), []);
   assert.deepEqual(nota('LEITE\n2 UN X 4,99\n9,98'), [['LEITE', 2, 'un', 499, 998]]);
-  assert.deepEqual(nota('LEITE\n2 UN X 4,99\n8,98'), []);
+  assert.deepEqual(M.interpretarNota('LEITE\n2 UN X 4,99\n8,98'), [{ nome: 'LEITE', qtd: 2, un: 'un', precoUn: 499, total: 898, duvida: true }]);
 });
 
 test('interpretarNota: nome quebrado, cancelamento, vazios e texto enorme', () => {
@@ -517,4 +521,211 @@ test('acharMercado', () => {
     ['ASSAI\nDIA', null], ['EXTRAORDINARIO', null], ['', null], [null, null]];
   for (const [t, nome] of casos) assert.equal(M.acharMercado(e, t), nome, String(t));
   assert.equal(M.acharMercado(vazio, 'ASSAI'), null);
+});
+
+// ---------- várias listas ----------
+
+// Estado gravado pelo código publicado: v1 (f466b3a) e v2 (482ccc5) produzem exatamente este JSON.
+const PUBLICADO = '{"v":1,"itens":[{"id":"x3","nome":"Pão","qtd":1,"un":"un","corredor":"Padaria","preco":null,"pego":false},{"id":"x4","nome":"Tomate","qtd":500,"un":"g","corredor":"Hortifruti","preco":null,"pego":false},{"id":"x6","nome":"Café","qtd":1,"un":"un","corredor":"Mercearia","preco":1899,"pego":true},{"id":"x7","nome":"Ovos","qtd":3,"un":"un","corredor":"Hortifruti","preco":null,"pego":false}],"historico":[{"id":"x1","data":"2026-12-10","total":686,"mercado":"Assaí","itens":[{"nome":"Banana","qtd":0.532,"un":"kg","corredor":"Hortifruti","preco":686}]},{"id":"x5","data":"2026-12-20","total":1150,"mercado":"Extra","itens":[{"nome":"Leite","qtd":2,"un":"L","corredor":"Frios e laticínios","preco":1100}]}],"catalogo":{"leite":{"nome":"Leite","corredor":"Frios e laticínios","un":"L","vezes":1,"ultimoPreco":550,"precoData":"2026-12-20","precos":{"extra":{"preco":550,"data":"2026-12-20"}}},"banana":{"nome":"Banana","corredor":"Hortifruti","un":"kg","vezes":1,"ultimoPreco":1290,"precoData":"2026-12-10","precos":{"assai":{"preco":1290,"data":"2026-12-10"}}},"pao":{"nome":"Pão","corredor":"Padaria","un":"un","vezes":0,"ultimoPreco":null,"precoData":null,"precos":{}},"tomate":{"nome":"Tomate","corredor":"Hortifruti","un":"kg","vezes":0,"ultimoPreco":null,"precoData":null,"precos":{}},"cafe":{"nome":"Café","corredor":"Mercearia","un":"un","vezes":0,"ultimoPreco":null,"precoData":null,"precos":{}},"ovos":{"nome":"Ovos","corredor":"Hortifruti","un":"un","vezes":0,"ultimoPreco":null,"precoData":null,"precos":{}}},"apelidos":{"banana prata":"banana"},"mercados":{"assai":"Assaí","extra":"Extra"},"cfg":{"tema":"escuro"}}';
+const D1 = '2026-12-01', D2 = '2026-12-15';
+
+test('migração da v1/v2: nada se perde e repetir não muda nada', () => {
+  const velho = congelar(JSON.parse(PUBLICADO));
+  const e = congelar(M.normalizar(velho, '2026-12-27'));
+  assert.deepEqual([e.itens, e.atual, e.listas.length], [[], null, 1]);
+  assert.deepEqual(e.listas[0], { id: 'lista', nome: null, data: '2026-12-27', itens: velho.itens });
+  assert.equal(velho.itens.length, 4);
+  for (const campo of ['catalogo', 'apelidos', 'mercados', 'cfg']) assert.deepEqual(e[campo], velho[campo], campo);
+  assert.deepEqual(e.historico, velho.historico.map((c) => ({ nome: null, ...c })));
+  assert.deepEqual(M.normalizar(JSON.parse(JSON.stringify(e)), '2027-01-01'), e);
+  assert.deepEqual(M.abrirLista(e, 'lista').itens, velho.itens);
+  assert.deepEqual(M.resumo(M.abrirLista(e, 'lista')), M.resumo(velho));
+  assert.equal(M.normalizar(velho).listas[0].data, null);
+  assert.equal(M.normalizar(velho, 'ontem').listas[0].data, null);
+});
+
+test('migração: sem itens não cria lista', () => {
+  const e = M.normalizar({ ...JSON.parse(PUBLICADO), itens: [] }, DATA);
+  assert.deepEqual([e.listas, e.atual, e.historico.length], [[], null, 2]);
+});
+
+const duas = () => encadear(M.novoEstado(), (s) => M.novaLista(s, { id: 'a', data: D1, nome: ' Mês ' }), (s) => M.adicionar(s, 'leite, pão', gerador()),
+  (s) => M.novaLista(s, { id: 'b', data: D2 }), (s) => M.adicionar(s, 'uva 3', gerador()));
+
+test('novaLista, abrirLista e fecharLista', () => {
+  const e = duas();
+  assert.deepEqual([e.atual, e.itens.map((i) => i.nome), e.listas.map((l) => [l.id, l.nome, l.itens.length])], ['b', ['Uva'], [['a', 'Mês', 2], ['b', null, 0]]]);
+  const a = congelar(M.abrirLista(e, 'a'));
+  assert.deepEqual([a.atual, a.itens.length, a.listas.map((l) => l.itens.length)], ['a', 2, [0, 1]]);
+  assert.deepEqual(M.abrirLista(a, 'b'), e);
+  assert.equal(M.abrirLista(e, 'b'), e);
+  assert.equal(M.abrirLista(e, 'nada'), e);
+  const f = congelar(M.fecharLista(e));
+  assert.deepEqual([f.atual, f.itens, f.listas.map((l) => l.itens.length)], [null, [], [2, 1]]);
+  assert.equal(M.fecharLista(f), f);
+  for (const s of [e, a, f]) assert.deepEqual(M.normalizar(JSON.parse(JSON.stringify(s))), s);
+  assert.throws(() => M.novaLista(e, { id: 'c' }), Error);
+  assert.equal(M.novaLista(e, { id: () => 'a', data: D1 }).atual, 'a-2');
+});
+
+test('lista vazia e sem nome é descartada ao sair; com nome, fica', () => {
+  const v = congelar(M.novaLista(M.novoEstado(), { id: 'v', data: D1 }));
+  assert.deepEqual(M.fecharLista(v).listas, []);
+  assert.deepEqual(M.novaLista(v, { id: 'w', data: D1 }).listas.map((l) => l.id), ['w']);
+  assert.deepEqual(M.normalizar(v), v);
+  assert.equal(M.fecharLista(M.renomearLista(v, 'v', 'Festa')).listas[0].nome, 'Festa');
+});
+
+test('itens sem lista não somem ao abrir outra', () => {
+  const e = lista('leite', M.fecharLista(duas()));
+  for (const f of [M.abrirLista(e, 'a'), M.novaLista(e, { id: 'n', data: D1 }), M.fecharLista(e)])
+    assert.deepEqual(f.listas.find((l) => l.id === 'lista').itens, e.itens);
+});
+
+test('renomearLista, apagarLista e apagarCompra', () => {
+  const e = duas();
+  assert.deepEqual([M.renomearLista(e, 'b', ' x  y ').listas[1].nome, M.renomearLista(e, 'a', ' ').listas[0].nome], ['x y', null]);
+  assert.equal(M.renomearLista(e, 'z', 'q'), e);
+  const semB = M.apagarLista(e, 'b');
+  assert.deepEqual([semB.atual, semB.itens, semB.listas.map((l) => l.id)], [null, [], ['a']]);
+  const semA = M.apagarLista(e, 'a');
+  assert.deepEqual([semA.atual, semA.itens], ['b', e.itens]);
+  assert.equal(M.apagarLista(e, null), e);
+  const p = congelar(JSON.parse(PUBLICADO));
+  const q = M.apagarCompra(p, p.historico[0].id);
+  assert.deepEqual([q.historico, q.catalogo], [[p.historico[1]], p.catalogo]);
+  assert.equal(M.apagarCompra(p, 'z'), p);
+});
+
+test('finalizar com listas: o que falta fica; sem sobra, a lista sai', () => {
+  const e = encadear(duas(), (s) => M.abrirLista(s, 'a'), (s) => M.alternar(s, 'i1'), (s) => M.finalizar(s, { data: D2, id: 'h1' }));
+  assert.deepEqual([e.atual, e.itens.map((i) => i.nome), e.listas.length, e.historico[0].nome], ['a', ['Pão'], 2, 'Mês']);
+  const f = encadear(e, (s) => M.alternar(s, 'i2'), (s) => M.finalizar(s, { data: D2, id: 'h2' }));
+  assert.deepEqual([f.atual, f.itens, f.listas.map((l) => [l.id, l.itens.length]), f.historico.length], [null, [], [['b', 1]], 2]);
+  assert.deepEqual(M.normalizar(JSON.parse(JSON.stringify(f))), f);
+});
+
+test('usarDeNovo', () => {
+  const p = congelar(M.normalizar(JSON.parse(PUBLICADO), DATA));
+  const compra = p.historico[1];
+  const semLeite = congelar(M.removerProduto(p, 'leite'));
+  const e = congelar(M.usarDeNovo(semLeite, compra.id, { id: 'n', data: D2, novoId: gerador() }));
+  assert.deepEqual([e.atual, e.listas.length, e.historico], ['n', 2, p.historico]);
+  assert.deepEqual(e.itens, [{ id: 'i1', nome: 'Leite', qtd: 2, un: 'L', corredor: compra.itens[0].corredor, preco: null, pego: false }]);
+  assert.ok(e.catalogo.leite);
+  assert.equal(M.usarDeNovo(p, 'z', { id: 'n', data: D2, novoId: gerador() }), p);
+  assert.throws(() => M.usarDeNovo(p, compra.id, { id: 'n', novoId: gerador() }), Error);
+});
+
+test('minhasListas', () => {
+  const e = encadear(duas(), (s) => M.criarProduto(s, { nome: 'Uva', preco: 500 }), (s) => M.alternar(s, 'i1'), (s) => M.novaLista(s, { id: 'c', data: D2 }));
+  assert.deepEqual(M.minhasListas(e).abertas, [
+    { id: 'c', nome: null, data: D2, total: 0, pegos: 0, estimado: 0 }, { id: 'b', nome: null, data: D2, total: 1, pegos: 1, estimado: 1500 },
+    { id: 'a', nome: 'Mês', data: D1, total: 2, pegos: 0, estimado: 0 }]);
+  assert.equal(M.minhasListas(duas()).abertas[0].total, 1); // a aberta conta os itens dela
+  assert.deepEqual(M.minhasListas(JSON.parse(PUBLICADO)).feitas.map((c) => [c.data, c.nome, c.total, c.mercado, c.quantos]),
+    [['2026-12-20', null, 1150, 'Extra', 1], ['2026-12-10', null, 686, 'Assaí', 1]]);
+  assert.deepEqual(M.minhasListas(M.novoEstado()), { abertas: [], feitas: [] });
+});
+
+test('editarProduto alcança todas as listas', () => {
+  const e = M.editarProduto(duas(), 'leite', { nome: 'Leite integral' });
+  assert.equal(e.listas[0].itens[0].nome, 'Leite integral');
+});
+
+test('normalizar: atual inexistente, listas estragadas e ids perigosos', () => {
+  const e = duas();
+  const perdida = M.normalizar({ ...e, atual: 'sumiu' }, DATA);
+  assert.deepEqual([perdida.atual, perdida.itens, perdida.listas.map((l) => l.itens.length)], [null, [], [2, 0, 1]]);
+  assert.deepEqual(M.normalizar(perdida), perdida);
+  assert.equal(M.normalizar({ v: 1, itens: [], atual: 'x' }).atual, null);
+  assert.throws(() => M.normalizar({ v: 1, itens: [], listas: {} }), Error);
+  const item = { id: 'k', nome: 'Pão', qtd: 1, un: 'un', corredor: 'Padaria', preco: null, pego: false };
+  const n = M.normalizar({ v: 1, itens: [], atual: 'a', listas: [null, { id: 'a', nome: 3, data: 'x', itens: [item] }, { id: 'a', itens: [item, null] }, {}] });
+  assert.deepEqual([n.atual, n.itens], ['a', [item]]);
+  assert.deepEqual(n.listas.map((l) => [l.nome, l.data, l.itens.length]), [[null, null, 0], [null, null, 1], [null, null, 0]]);
+  assert.equal(new Set(n.listas.map((l) => l.id)).size, 3);
+  for (const id of ['__proto__', 'constructor']) {
+    const p = encadear(M.novoEstado(), (s) => M.novaLista(s, { id, data: D1, nome: id }), (s) => M.adicionar(s, '__proto__', () => id), (s) => M.normalizar(JSON.parse(JSON.stringify(s))));
+    assert.deepEqual([p.atual, p.itens[0].id, M.minhasListas(p).abertas[0].nome], [id, id, id]);
+    assert.deepEqual(M.abrirLista(M.fecharLista(p), id), p);
+    assert.deepEqual(M.apagarLista(p, id).listas, []);
+  }
+});
+
+// ---------- nota em 3 linhas por item (dados fictícios) ----------
+
+const TOPO3 = `MERCADINHO MODELO
+CNPJ: 00.000.000/0001-00
+RUA DAS FLORES, 10
+DOCUMENTO AUXILIAR DE VENDA
+Data: 05/03/2026 09:10:11 Nº 123
+Operador: 9- FULANO
+CODIGO         DESCRICAO
+UN       LOCALIZACAO            CODIGO SIMILAR
+QUANTIDADE      VALOR UNITARIO     TOTAL UNITARIO
+`;
+const rodape3 = (total) => `Valor Total R$          ${total}
+Descontos/Acrescimos R$       o
+Valor a Pagar R$        ${total}
+Em Carteira: 05/04/2026: R$ ${total}
+Seu total em carteira. R$ 9.999,99`;
+const ler3 = (itens, total) => M.interpretarNota(TOPO3 + itens + '\n' + rodape3(total));
+
+test('interpretarNota: 3 linhas por item, com erros de OCR', () => {
+  assert.deepEqual(ler3(`10101 BOLO DE FUBA
+KG
+0,450                 R$ 20.00                 RS 9,O0
+332 GOIABADA (CASCAO)                XO AB
+xe
+1.250                 R$ 8,00               R$ 10,00
+4040 RICOTA
+KS
+2,000                 RS 5,50               HS 11.00
+55555 SABAO AZUL 5 EM 1
+UN
+1000                 R$ 3,25               R$ 3,25`, '33,25'), [
+    { nome: 'BOLO DE FUBA', qtd: 0.45, un: 'kg', precoUn: 2000, total: 900 }, { nome: 'GOIABADA (CASCAO)', qtd: 1.25, un: 'kg', precoUn: 800, total: 1000 },
+    { nome: 'RICOTA', qtd: 2, un: 'kg', precoUn: 550, total: 1100 }, { nome: 'SABAO AZUL 5 EM 1', qtd: 1, un: 'un', precoUn: 325, total: 325 }]);
+});
+
+test('interpretarNota: linhas iguais viram uma só', () => {
+  const chiclete = '20202 CHICLETE UVA\nUN\n1,000  R$ 2,00  R$ 2,00\n';
+  assert.deepEqual(ler3(chiclete + chiclete + '20202 CHICLETE UVR\nUN\n1,000  R$ 2,00  R$ 2,00\n20202 CHICLETE UVA\nUN\n1,000  R$ 2,50  R$ 2,50', '8,50'), [
+    { nome: 'CHICLETE UVA', qtd: 3, un: 'un', precoUn: 200, total: 600 }, { nome: 'CHICLETE UVA', qtd: 1, un: 'un', precoUn: 250, total: 250 }]);
+});
+
+test('interpretarNota: a soma da nota resolve a dúvida, só se houver uma única leitura', () => {
+  const itens = '1111 VELA BRANCA\nUN\n1,000  R$ 4,98  R$ 4,99\n2222 PILHA GRANDE\nUN\n1,000  R$ 9,00  R$ 9,00';
+  assert.deepEqual(ler3(itens, '13,99')[0], { nome: 'VELA BRANCA', qtd: 1, un: 'un', precoUn: 499, total: 499 });
+  assert.deepEqual(ler3(itens, '13,98')[0], { nome: 'VELA BRANCA', qtd: 1, un: 'un', precoUn: 498, total: 498 });
+  assert.deepEqual(ler3(itens, '20,00')[0], { nome: 'VELA BRANCA', qtd: 1, un: 'un', precoUn: 498, total: 499, duvida: true });
+  // duas dúvidas que se compensam: não escolhe
+  const troca = ler3('1111 VELA BRANCA\nUN\n1,000  R$ 4,98  R$ 4,99\n2222 PILHA GRANDE\nUN\n1,000  R$ 9,00  R$ 9,01', '13,99');
+  assert.deepEqual(troca.map((l) => l.duvida), [true, true]);
+  // com peso, a soma não diz se o erro é do peso ou do preço
+  assert.equal(ler3('3333 UVA ROXA\nKG\n0,500  R$ 10,00  R$ 6,00', '6,00')[0].duvida, true);
+});
+
+test('interpretarNota: números ilegíveis ficam marcados e sem preço', () => {
+  assert.deepEqual(ler3('1111 VELA BRANCA\nUN\n1,000  R$ 4,?8  R$ ?\n2222 PILHA GRANDE\nUN\n1,000  R$ 9,00  R$ 9,00', '13,98'), [
+    { nome: 'VELA BRANCA', qtd: 1, un: 'un', precoUn: null, total: null, duvida: true }, { nome: 'PILHA GRANDE', qtd: 1, un: 'un', precoUn: 900, total: 900 }]);
+  // unidade ilegível e quantidade inteira: pode ser kg ou un
+  assert.equal(ler3('1111 VELA BRANCA\nQZ\n1,000  R$ 4,98  R$ 4,98', '4,98')[0].duvida, true);
+  // dúvida salva sem correção não grava preço inventado
+  const l = ler3('1111 VELA BRANCA\nUN\n1,000  R$ 4,?8  R$ ?', '9,00');
+  assert.equal(M.importarNota(vazio, l, { data: DATA }).catalogo['vela branca'].ultimoPreco, null);
+});
+
+test('dadosDaNota', () => {
+  const d = M.dadosDaNota(TOPO3 + '1111 VELA BRANCA\nUN\n1,000  R$ 4,98  R$ 4,98\n' + rodape3('4,98'));
+  assert.deepEqual(d, { data: '2026-03-05', total: 498, aPagar: 498, cabecalho: 'MERCADINHO MODELO' });
+  const ver = (t) => { const x = M.dadosDaNota(t); return [x.data, x.total, x.aPagar]; };
+  assert.deepEqual(ver('SUBTOTAL R$ 20,00\nDESCONTO R$ -1,00\nVALOR TOTAL R$ 19,00\nEmissao: 02/01/26 10:00'), ['2026-01-02', 2000, 1900]);
+  assert.deepEqual(ver('Qtd. total de itens: 2\nValor total R$: 1.234,50\nValor a pagar R$:\n1.200,00'), [null, 123450, 120000]);
+  assert.deepEqual(ver('Vencimento: 05/04/2026\nEm Carteira: 05/04/2026: R$ 9,00\nSeu total em carteira R$ 9,00\nSaldo R$ 1,00'), [null, null, null]);
+  assert.deepEqual(ver('Data: 31/02/2026\nCNPJ 12.345.678/0001-90\nTOTAL R$ 1?,00'), [null, null, null]);
+  assert.deepEqual(M.dadosDaNota(null), { data: null, total: null, aPagar: null, cabecalho: '' });
+  const e = pagar(vazio, 'Mercadinho Modelo', DATA, 'Leite', 5);
+  assert.equal(M.acharMercado(e, TOPO3), 'Mercadinho Modelo');
 });
