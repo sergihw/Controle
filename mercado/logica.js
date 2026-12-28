@@ -5,6 +5,7 @@
   const CORREDORES = Object.freeze(['Hortifruti', 'Carnes', 'Frios e laticínios', 'Padaria', 'Mercearia', 'Bebidas', 'Congelados', 'Limpeza', 'Higiene', 'Pet', 'Outros']);
   const UNIDADES = Object.freeze(['un', 'kg', 'g', 'L', 'ml', 'pct', 'cx', 'dz']);
   const TEMAS = ['auto', 'claro', 'escuro'];
+  const CORES = ['ameixa', 'azul', 'terracota'];
   const QTD_MAX = 99999;
 
   const PRODUTOS = {
@@ -1231,8 +1232,9 @@
     }
     const apelidos = Object.fromEntries(Object.entries(o.apelidos)
       .filter(([a, alvo]) => chave(a) && typeof alvo === 'string' && mapa.has(alvo)).map(([a, alvo]) => [chave(a), alvo]));
+    const cor = ehObjeto(o.cfg) && CORES.includes(o.cfg.cor) ? o.cfg.cor : null;
     const tema = ehObjeto(o.cfg) && TEMAS.includes(o.cfg.tema) ? o.cfg.tema : 'auto';
-    return { v: 1, ...normalizarListas(o, hoje), historico, catalogo: Object.fromEntries(mapa), apelidos, mercados: Object.fromEntries(nomesMercado), cfg: { tema } };
+    return { v: 1, ...normalizarListas(o, hoje), historico, catalogo: Object.fromEntries(mapa), apelidos, mercados: Object.fromEntries(nomesMercado), cfg: { tema, ...(cor && { cor }) } };
   }
 
   // ---------- dinheiro ----------

@@ -5,7 +5,7 @@ const PREFIXO = 'mercado-';
 const CACHE = PREFIXO + 'v' + V;
 const OCR = PREFIXO + 'ocr-1';
 const ARQUIVOS = ['./', 'estilo.css?v=' + V, 'logica.js?v=' + V, 'nota.js?v=' + V, 'app.js?v=' + V,
-  'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+  'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'img-sacola.webp'];
 const RAIZ = new URL('./', self.location).pathname;
 
 self.addEventListener('install', e => {
