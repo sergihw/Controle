@@ -31,6 +31,8 @@
   <symbol id="i-lapis" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z"/><path d="M14 6.5l3.5 3.5"/></symbol>
   <symbol id="i-lista" viewBox="0 0 24 24"><path d="M4 6.5l1.5 1.5L8 5M4 16.5L5.5 18 8 15M12 7h8M12 17h8"/></symbol>
   <symbol id="i-produtos" viewBox="0 0 24 24"><path d="M6 8.5h12l1 11.5H5zM8.7 11V7a3.3 3.3 0 0 1 6.6 0v4"/></symbol>
+  <symbol id="i-historico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-seta" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
   <symbol id="i-nota" viewBox="0 0 24 24"><path d="M6 3l2 1.5L10 3l2 1.5L14 3l2 1.5L18 3v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/><path d="M9.5 9h5M9.5 13h5"/></symbol>
 </svg>
 
@@ -38,7 +40,7 @@
 
 <main class="folha" id="folha">
   <header class="topo">
-    <button type="button" class="redondo" id="voltar" aria-label="Voltar às minhas listas"><svg aria-hidden="true"><use href="#i-voltar"/></svg></button>
+    <button type="button" class="redondo" id="voltar" aria-label="Voltar"><svg aria-hidden="true"><use href="#i-voltar"/></svg></button>
     <h1 id="titulo"></h1>
     <button type="button" class="redondo abre-nota" id="nota-topo" aria-label="Ler nota fiscal"><svg aria-hidden="true"><use href="#i-nota"/></svg></button>
   </header>
@@ -53,7 +55,10 @@
     <p class="dica" id="dica-instalar" hidden>Para usar como aplicativo: Compartilhar, “Adicionar à Tela de Início”. Faça isso antes de começar.</p>
   </div>
 
-  <div id="tela-compra" hidden></div>
+  <div id="tela-historico" hidden>
+    <ul class="grupo" id="historico"></ul>
+    <section class="vazio" id="sem-historico"><h2>Suas compras feitas aparecem aqui</h2></section>
+  </div>
 
   <div id="tela-lista">
     <section class="carrinho" id="carrinho" aria-label="Resumo da compra" hidden>
@@ -84,7 +89,7 @@
 </main>
 
 <div class="doca" id="doca">
-  <button type="button" class="principal largo" id="nova-compra">Nova compra</button>
+  <button type="button" class="principal largo" id="nova-compra">Começar compra</button>
   <div class="fichas" id="fichas" role="group" aria-label="Sugestões" hidden></div>
   <form class="adicionar" id="adicionar" novalidate autocomplete="off">
     <input id="novo" type="text" aria-label="Pôr na lista" placeholder="Pôr na lista: leite 2, pão" enterkeyhint="enter" autocapitalize="sentences" autocomplete="off">
@@ -93,13 +98,14 @@
   <form class="adicionar" id="buscar" role="search" novalidate autocomplete="off" hidden>
     <input id="busca" type="search" aria-label="Buscar produto" placeholder="Buscar produto" enterkeyhint="search" autocapitalize="none" autocomplete="off">
   </form>
-  <button type="button" class="principal largo" id="copiar-lista" hidden>Copiar lista</button>
   <div class="aviso" id="aviso" role="status"></div>
   <nav class="abas" id="abas" aria-label="Telas">
-    <button type="button" id="aba-lista"><svg aria-hidden="true"><use href="#i-lista"/></svg><span id="nome-aba"></span></button>
-    <button type="button" class="criar" id="criar" data-criar aria-label="Criar produto"><svg aria-hidden="true"><use href="#i-mais"/></svg></button>
-    <button type="button" id="aba-produtos"><svg aria-hidden="true"><use href="#i-produtos"/></svg>Meus produtos</button>
+    <i class="guia" id="guia" aria-hidden="true"></i>
+    <button type="button" id="aba-lista"><svg aria-hidden="true"><use href="#i-lista"/></svg>Compra</button>
+    <button type="button" id="aba-produtos"><svg aria-hidden="true"><use href="#i-produtos"/></svg>Produtos</button>
+    <button type="button" id="aba-historico"><svg aria-hidden="true"><use href="#i-historico"/></svg>Histórico</button>
     <button type="button" id="desfazer" hidden><svg aria-hidden="true"><use href="#i-desfazer"/></svg>Desfazer</button>
+    <button type="button" class="criar" id="criar" data-criar aria-label="Criar produto"><svg aria-hidden="true"><use href="#i-mais"/></svg></button>
   </nav>
 </div>
 
@@ -216,10 +222,10 @@
 
 <dialog id="p-lista" aria-labelledby="t-lista">
   <form id="f-lista" class="painel" novalidate autocomplete="off">
-    <header><h2 id="t-lista">Nome da lista</h2><button type="button" class="redondo" data-fechar aria-label="Fechar"><svg aria-hidden="true"><use href="#i-x"/></svg></button></header>
+    <header><h2 id="t-lista">Nome da compra</h2><button type="button" class="redondo" data-fechar aria-label="Fechar"><svg aria-hidden="true"><use href="#i-x"/></svg></button></header>
     <div class="miolo">
       <label class="campo"><input id="l-nome" type="text" aria-labelledby="t-lista" autocapitalize="sentences"></label>
-      <button type="button" class="apagar" id="l-apagar">Apagar lista</button>
+      <button type="button" class="apagar" id="l-apagar">Apagar compra</button>
     </div>
     <footer><button type="submit" class="principal largo">Salvar</button></footer>
   </form>

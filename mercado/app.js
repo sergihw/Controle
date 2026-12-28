@@ -68,11 +68,12 @@ addEventListener('click', e => {
    Mexe apenas em transform e opacity. A medida de partida é a posição que está na tela naquele instante,
    então um toque no meio do movimento continua de onde ele está. */
 const Movimento = (() => {
-const SAI = 'cubic-bezier(.16,1,.3,1)', calmo = matchMedia('(prefers-reduced-motion: reduce)');
+const SAI = 'cubic-bezier(.16,1,.3,1)', MOLA = getComputedStyle(document.documentElement).getPropertyValue('--mola').trim() || SAI, calmo = matchMedia('(prefers-reduced-motion: reduce)');
 const naTela = r => r.bottom > 0 && r.top < innerHeight && r.height > 0;
-const anima = (n, quadros, ms = 300) => n.animate(quadros, { duration: ms, easing: SAI });
-const surge = (n, y = 10, ms = 240) => anima(n, calmo.matches ? { opacity: [0, 1] } : { opacity: [0, 1], transform: [`translateY(${y}px)`, 'none'] }, calmo.matches ? 120 : ms);
-const cartao = () => [...document.querySelectorAll('#carrinho,#tela-compra .total-feita')].find(n => n.getClientRects().length);
+const anima = (n, quadros, ms = 300, easing = SAI, delay = 0) => n.animate(quadros, { duration: ms, easing, delay, fill: 'backwards' });
+const surge = (n, { x = 0, y = 0, vez = 0 } = {}) => calmo.matches ? anima(n, { opacity: [0, 1] }, 120)
+  : anima(n, { opacity: [0, 1], transform: [`translate(${x}px,${y}px) scale(.97)`, 'none'] }, 480, SAI, Math.min(vez, 9) * 32);
+const cartao = () => [...document.querySelectorAll('#carrinho')].find(n => !n.closest('.saindo') && n.getClientRects().length);
 
 let chaveAtual = null, tocada = null, vezCartao = 0;
 /* De onde a lista vai se abrir. */
@@ -83,7 +84,8 @@ addEventListener('click', e => {
 
 function pecas() {
   const m = new Map();
-  for (const n of document.querySelectorAll('#lista [data-id],#produtos [data-id],#minhas-listas [data-id],#lista h2')) {
+  for (const n of document.querySelectorAll('#lista [data-id],#produtos [data-id],#minhas-listas [data-id],#historico [data-id],#lista h2')) {
+    if (n.closest('.saindo')) continue;
     m.set(n.dataset.id ? 'i' + n.dataset.id : 'h' + n.textContent, n);
   }
   return m;
@@ -104,16 +106,16 @@ function depois(foto, chave) {
   if (anterior !== chave) { trocarTela(foto, anterior.slice(anterior.indexOf('|') + 1)); return; }
   const agora = pecas();
   if (calmo.matches) { for (const [k, n] of agora) if (!foto.m.has(k)) surge(n); return; }
-  let fantasmas = 0;
+  let fantasmas = 0, novas = 0;
   /* Mede tudo antes de animar, para não recalcular a página a cada linha. */
   const medidas = [...agora].map(([k, n]) => [k, n, n.getBoundingClientRect()]);
   for (const [k, n, r] of medidas) {
     const era = foto.m.get(k);
-    if (!era) { if (naTela(r)) surge(n); continue; }
+    if (!era) { if (naTela(r)) surge(n, { y: 34, vez: novas++ }); continue; }
     const dy = era.r.top - r.top, mudou = era.marcada !== marcada(n);
     if (Math.abs(dy) > 0.5 && (naTela(era.r) || naTela(r))) {
       if (mudou) n.classList.add('andando');
-      const a = anima(n, { transform: [`translateY(${dy}px)`, 'none'] }, 320);
+      const a = anima(n, { transform: [`translateY(${dy}px)`, 'none'] }, 520, MOLA);
       if (mudou) a.onfinish = () => n.classList.remove('andando');
     }
     if (mudou) marcar(n, !era.marcada);
@@ -124,14 +126,14 @@ function depois(foto, chave) {
 function marcar(n, pos) {
   const caixa = n.querySelector('.caixa'), visto = n.querySelector('.visto'), nome = n.querySelector('.nome');
   if (!pos) { anima(caixa, { opacity: [0.35, 1] }, 160); return; }
-  anima(caixa, { transform: ['scale(.86)', 'scale(1.05)', 'none'] }, 260);
+  anima(caixa, { transform: ['scale(.6)', 'none'] }, 520, MOLA);
   if (visto) {
-    anima(visto, { transform: ['translateX(-100%)', 'none'] }, 260);
-    anima(visto.firstChild, { transform: ['translateX(100%)', 'none'] }, 260);
+    anima(visto, { transform: ['translateX(-100%)', 'none'] }, 340);
+    anima(visto.firstChild, { transform: ['translateX(100%)', 'none'] }, 340);
   }
   if (n.classList.contains('pego') && nome.getClientRects().length === 1) {
     n.classList.add('riscando');
-    nome.animate({ transform: ['scaleX(0)', 'none'] }, { duration: 260, easing: SAI, pseudoElement: '::after' }).onfinish = () => n.classList.remove('riscando');
+    nome.animate({ transform: ['scaleX(0)', 'none'] }, { duration: 380, easing: SAI, pseudoElement: '::after' }).onfinish = () => n.classList.remove('riscando');
   }
 }
 /* O que saiu da lista esmaece no lugar, enquanto os vizinhos se ajeitam. */
@@ -144,8 +146,64 @@ function sumir(n, r) {
   Object.assign(f.style, { top: r.top + 'px', left: r.left + 'px', width: r.width + 'px', height: r.height + 'px' });
   document.body.append(f);
   const fim = () => f.remove();
-  anima(f, { opacity: [1, 0], transform: ['none', 'scale(.98)'] }, 180).onfinish = fim;
-  setTimeout(fim, 400);
+  anima(f, { opacity: [1, 0], transform: ['none', 'translateX(-60px)'] }, 260).onfinish = fim;
+  setTimeout(fim, 500);
+}
+/* A tela que sai continua à vista por um instante e escorrega para fora, enquanto a outra entra.
+   `sentido`: 1 vai para a direita, -1 volta, 0 só aprofunda ou recua. */
+let lado = 0;
+function sair(sentido) {
+  lado = sentido;
+  document.querySelectorAll('.saindo').forEach(n => n.remove());
+  if (calmo.matches) return;
+  const folha = document.getElementById('folha'), r = folha.getBoundingClientRect(), c = cartao(), rc = c?.getBoundingClientRect();
+  const f = folha.cloneNode(true), caixa = document.createElement('div');
+  /* Fora da vista não precisa existir na cópia. */
+  const originais = folha.querySelectorAll('.item,.compra'), copias = f.querySelectorAll('.item,.compra');
+  originais.forEach((n, i) => { if (!naTela(n.getBoundingClientRect())) { copias[i].style.height = n.offsetHeight + 'px'; copias[i].replaceChildren(); } });
+  for (const x of f.querySelectorAll('[data-id],[data-foco]')) { x.removeAttribute('data-id'); x.removeAttribute('data-foco'); }
+  const cc = f.querySelector('#carrinho');
+  if (rc && cc) {
+    if (sentido) { cc.style.position = 'relative'; cc.style.top = rc.top - r.top - c.offsetTop + (c.offsetTop - (rc.top - r.top)) + 'px'; } else cc.style.visibility = 'hidden';
+  }
+  if (!sentido && tocada && performance.now() - tocada.t < 900) originaisTocada(f, folha);
+  caixa.className = 'saindo';
+  caixa.setAttribute('aria-hidden', 'true');
+  caixa.inert = true;
+  Object.assign(f.style, { position: 'absolute', margin: 0, top: r.top + 'px', left: r.left + 'px', width: r.width + 'px', transform: 'none' });
+  caixa.append(f);
+  document.body.append(caixa);
+  const fim = () => caixa.remove();
+  anima(caixa, { opacity: [1, 0], transform: ['none', sentido ? `translateX(${sentido * -56}px)` : 'scale(.96)'] }, 220, 'ease-out').onfinish = fim;
+  setTimeout(fim, 450);
+}
+/* O cartão tocado já está voando: não aparece também na tela que sai. */
+function originaisTocada(copia, folha) {
+  const i = [...folha.querySelectorAll('.linha')].findIndex(n => Math.abs(n.getBoundingClientRect().top - tocada.r.top) < 2);
+  const n = copia.querySelectorAll('.linha')[i];
+  if (n) n.style.visibility = 'hidden';
+}
+/* Abre ou recolhe a compra no Histórico: `mudar` redesenha; as linhas de baixo já se ajeitam sozinhas. */
+function expandir(mudar) {
+  const velho = calmo.matches ? null : document.querySelector('#historico .dentro'), r = velho?.getBoundingClientRect(), id = velho?.parentNode.dataset.id;
+  const f = velho?.cloneNode(true);
+  mudar();
+  const novo = document.querySelector('#historico .dentro');
+  if (calmo.matches) return;
+  if (f && novo?.parentNode.dataset.id !== id) {
+    f.classList.add('fantasma');
+    f.inert = true;
+    f.setAttribute('aria-hidden', 'true');
+    Object.assign(f.style, { top: r.top + 'px', left: r.left + 'px', width: r.width + 'px' });
+    document.body.append(f);
+    const fim = () => f.remove();
+    anima(f, { opacity: [1, 0], clipPath: ['inset(0 0 0 0)', 'inset(0 0 100% 0)'] }, 260).onfinish = fim;
+    setTimeout(fim, 500);
+  }
+  if (novo && novo.parentNode.dataset.id !== id) {
+    anima(novo, { clipPath: ['inset(0 0 100% 0)', 'inset(0 0 0 0)'] }, 420);
+    [...novo.querySelectorAll('li,.lado')].slice(0, 14).forEach((n, vez) => surge(n, { y: -10, vez }));
+  }
 }
 /* A linha tocada vira o cartão do topo; na volta, o cartão retorna para a linha da mesma lista. */
 function trocarTela(foto, idAnterior) {
@@ -159,15 +217,16 @@ function trocarTela(foto, idAnterior) {
     de = foto.cartao;
   }
   tocada = null;
-  for (const n of document.querySelectorAll('#titulo,#lista>*,#lista-vazia,#abrir-comparar,#produtos,#sem-produtos,#sem-listas,#tela-compra>*,#minhas-listas h2,#minhas-listas .linha')) {
-    if (n !== alvo && naTela(n.getBoundingClientRect())) vizinhos.push(n);
+  for (const n of document.querySelectorAll('#titulo,#sem-listas,#minhas-listas .linha,#lista h2,#lista .item,#lista-vazia,#abrir-comparar,#produtos .item,#sem-produtos,#historico .compra,#sem-historico')) {
+    if (n !== alvo && !n.closest('.saindo') && naTela(n.getBoundingClientRect())) vizinhos.push(n);
   }
-  vizinhos.forEach(n => surge(n, 8, 260));
+  vizinhos.forEach((n, vez) => surge(n, lado ? { x: lado * 56, vez } : { y: 28, vez }));
+  lado = 0;
   if (!alvo) return;
   if (!de || calmo.matches) { surge(alvo); return; }
   const dy = de.top - alvo.getBoundingClientRect().top, vez = ++vezCartao;
   alvo.classList.add('voando');
-  anima(alvo, { transform: [`translateY(${dy}px)`, 'none'] }, 320).onfinish = () => { if (vez === vezCartao) alvo.classList.remove('voando'); };
+  anima(alvo, { transform: [`translateY(${dy}px)`, 'none'] }, 560, MOLA).onfinish = () => { if (vez === vezCartao) alvo.classList.remove('voando'); };
 }
 
 /* A estimativa anda do valor que está à vista até o novo. */
@@ -180,7 +239,7 @@ function contar(n, alvo, escreve) {
   contas.set(n, novo);
   if (de == null || de === alvo || calmo.matches || document.hidden) { escreve(alvo); return; }
   const t0 = performance.now(), passo = t => {
-    const p = Math.min(1, Math.max(0, (t - t0) / 320));
+    const p = Math.min(1, Math.max(0, (t - t0) / 600));
     novo.visto = p < 1 ? Math.round(de + (alvo - de) * (1 - (1 - p) ** 4)) : alvo;
     escreve(novo.visto);
     if (p < 1) novo.quadro = requestAnimationFrame(passo);
@@ -189,7 +248,7 @@ function contar(n, alvo, escreve) {
   escreve(de);
   novo.quadro = requestAnimationFrame(passo);
   /* Garantia: mesmo sem quadros de animação, o valor certo aparece. */
-  novo.fim = setTimeout(() => { parar(novo); novo.visto = alvo; escreve(alvo); }, 380);
+  novo.fim = setTimeout(() => { parar(novo); novo.visto = alvo; escreve(alvo); }, 680);
 }
 const esquecer = n => { const c = contas.get(n); if (c) { parar(c); contas.delete(n); } };
 
@@ -222,7 +281,7 @@ for (const d of document.querySelectorAll('dialog')) {
   h.addEventListener('touchend', solta);
   h.addEventListener('touchcancel', solta);
 }
-return { antes, depois, contar, esquecer };
+return { antes, depois, contar, esquecer, sair, expandir };
 })();
 
 /* ---------- guardar e abrir ---------- */
@@ -299,8 +358,8 @@ let antesDaMarca = null;
 function mostrarDesfazer(antes) {
   antesDaMarca = antes;
   $('desfazer').hidden = !antes;
-  $('desfazer').classList.toggle('fim', tela === 'produtos');
-  $('aba-lista').hidden = !!antes && tela !== 'produtos';
+  $('desfazer').style.setProperty('--lugar', LUGAR[tela] + 1);
+  $('aba-lista').hidden = !!antes && LUGAR[tela] === 0;
   $('aba-produtos').hidden = !!antes && tela === 'produtos';
 }
 $('desfazer').addEventListener('click', () => desfazer(antesDaMarca));
@@ -313,11 +372,13 @@ function mudarItem(novo, destaque) {
 }
 
 /* ---------- telas ---------- */
-/* inicio | lista | produtos | compra. Com lista aberta (estado.atual), produtos ganha as caixas de marcar. */
+/* inicio | lista | produtos | historico; `compra` é a que está aberta no Histórico. Com lista aberta (estado.atual), produtos ganha as caixas de marcar. */
 let tela = 'inicio', compra = null;
 const aberta = () => estado.atual == null ? null : M.minhasListas(estado).abertas.find(l => l.id === estado.atual) || null;
+const LUGAR = { inicio: 0, lista: 0, produtos: 1, historico: 2 };
 function ir(qual, idCompra = null) {
   avisar('');
+  if (qual !== tela) Movimento.sair(Math.sign(LUGAR[qual] - LUGAR[tela]));
   tela = qual;
   compra = idCompra;
   $('busca').value = campo.value = '';
@@ -343,38 +404,58 @@ function retomar(lugar) {
   const existe = lugar?.lista != null && M.minhasListas(estado).abertas.some(l => l.id === lugar.lista);
   estado = existe ? M.abrirLista(estado, lugar.lista) : M.fecharLista(estado);
   compra = null;
-  if (existe) tela = lugar.tela === 'produtos' ? 'produtos' : 'lista';
-  else if (lugar?.tela === 'compra') { tela = 'compra'; compra = lugar.compra; }
+  if (lugar?.tela === 'historico') { tela = 'historico'; compra = lugar.compra; }
+  else if (existe) tela = lugar.tela === 'produtos' ? 'produtos' : 'lista';
   else tela = lugar?.tela === 'produtos' && lugar.lista == null ? 'produtos' : 'inicio';
 }
 
 $('voltar').addEventListener('click', () => ir('inicio'));
 $('aba-lista').addEventListener('click', () => ir(aberta() ? 'lista' : 'inicio'));
 $('aba-produtos').addEventListener('click', () => ir('produtos'));
+$('aba-historico').addEventListener('click', () => ir('historico'));
 $('ir-produtos').addEventListener('click', () => ir('produtos'));
 $('nova-compra').addEventListener('click', () => abrirNaTela(M.novaLista(estado, { id: novoId(), data: hoje() })));
 
-function linhaLista(l, valor, detalhe, abrirEla, copia) {
-  return el('li', { class: 'linha', 'data-id': l.id }, el('button', { type: 'button', class: 'linha-lista', onclick: abrirEla },
-    el('span', null, nomeDe(l)), valor ? (copia ? el('strong', null, dinheiro(valor)) : valorGrande(el('strong'), valor)) : null, detalhe && el('small', null, detalhe)),
-    copia && el('button', { type: 'button', class: 'copia', 'aria-label': 'Copiar lista ' + nomeDe(l), onclick: () => copiarLista(l.id) }, icone('copiar')));
-}
+/* A data só interessa quando a compra ficou aberta de outro dia. */
+const nomeAberta = l => l.nome || (!l.data || l.data === hoje() ? 'Continuar compra' : 'Compra de ' + dataCurta(l.data));
 function desenharInicio() {
-  const { abertas, feitas } = M.minhasListas(estado);
-  const grupo = (nome, linhas, classe = '') => linhas.length > 0 && el('section', { class: 'corredor' + classe }, el('h2', null, nome), el('ul', { class: 'grupo' }, ...linhas));
-  const vazio = !abertas.length && !feitas.length;
-  $('sem-listas').hidden = !vazio;
-  $('dica-instalar').hidden = instalado || !vazio;
-  $('minhas-listas').replaceChildren(...[
-    /* Pilha de cartões: a mais nova fica na frente, embaixo. */
-    grupo('Em aberto', [...abertas].reverse().map(l => linhaLista(l, l.estimado, l.pegos > 0 && l.pegos + ' de ' + l.total, () => abrirNaTela(M.abrirLista(estado, l.id)))), ' abertas'),
-    grupo('Feitas', feitas.map(l => linhaLista(l, l.total, '', () => { ir('compra', l.id); ignorarToques(); }, true))),
-  ].filter(Boolean));
+  const { abertas } = M.minhasListas(estado);
+  $('sem-listas').hidden = abertas.length > 0;
+  $('dica-instalar').hidden = instalado || abertas.length > 0 || estado.historico.length > 0;
+  /* Pilha de cartões: a mais nova fica na frente, embaixo. */
+  $('minhas-listas').replaceChildren(...(abertas.length ? [el('section', { class: 'abertas' }, el('h2', null, 'Em aberto'), el('ul', { class: 'grupo' }, ...[...abertas].reverse().map(l =>
+    el('li', { class: 'linha', 'data-id': l.id }, el('button', { type: 'button', class: 'linha-lista', onclick: () => abrirNaTela(M.abrirLista(estado, l.id)) },
+      el('span', null, nomeAberta(l)), l.estimado ? valorGrande(el('strong'), l.estimado) : null, l.total > 0 && el('small', null, l.pegos ? l.pegos + ' de ' + l.total : plural(l.total, 'item', 'itens')))))))] : []));
 }
-function copiarLista(idCompra) {
+
+/* ---------- histórico ---------- */
+function desenharHistorico() {
+  const { feitas } = M.minhasListas(estado);
+  $('sem-historico').hidden = feitas.length > 0;
+  $('historico').replaceChildren(...feitas.map(({ id, data, total }) => {
+    const aberto = id === compra;
+    return el('li', { class: 'compra', 'data-id': id },
+      el('button', { type: 'button', class: 'dia', 'aria-expanded': String(aberto), 'data-foco': 'c' + id, onclick: () => Movimento.expandir(() => { compra = aberto ? null : id; desenhar(); }) },
+        el('span', null, dataCurta(data)), total ? el('strong', null, dinheiro(total)) : null, icone('seta')),
+      aberto && compraAberta(estado.historico.find(c => c.id === id)));
+  }));
+}
+function compraAberta(c) {
+  const onde = [c.nome, c.mercado].filter(Boolean).join(', ');
+  return el('div', { class: 'dentro' }, onde && el('p', null, onde),
+    el('ul', { class: 'feita' }, ...c.itens.map(i => el('li', null, el('span', null, i.nome, mostraQtd(i) && el('span', { class: 'qtd' }, quantidade(i))), el('span', null, i.preco != null ? so(i.preco) : '')))),
+    el('div', { class: 'lado' }, el('button', { type: 'button', class: 'largo', onclick: () => repetirCompra(c.id) }, 'Comprar de novo'),
+      el('button', { type: 'button', class: 'apagar', onclick: () => {
+        const antes = agora(), lixo = lixeira();
+        gravarLixeira([{ quando: Date.now(), compra: c }, ...lixo]);
+        Movimento.expandir(() => { compra = null; mudar(M.apagarCompra(estado, c.id)); });
+        avisar('Compra apagada', antes);
+      } }, 'Apagar')));
+}
+function repetirCompra(id) {
   const antes = agora();
-  abrirNaTela(M.usarDeNovo(estado, idCompra, { id: novoId(), data: hoje(), novoId }));
-  avisar('Lista copiada', antes);
+  abrirNaTela(M.usarDeNovo(estado, id, { id: novoId(), data: hoje(), novoId }));
+  avisar('Compra nova com os mesmos itens', antes);
 }
 
 /* ---------- compras e listas apagadas ---------- */
@@ -403,33 +484,17 @@ function desenharLixeira() {
       estado = c ? M.devolverCompra(estado, c) : M.devolverLista(estado, l);
       salvar();
       gravarLixeira(lixeira());
-      ir('inicio');
-      avisar(c ? 'Compra de volta' : 'Lista de volta');
+      ir(c ? 'historico' : 'inicio', c?.id);
+      avisar('Compra de volta');
     } }, 'Trazer de volta'));
   }));
 }
-
-/* ---------- compra feita ---------- */
-function desenharCompra(c) {
-  $('tela-compra').replaceChildren(
-    el('p', { class: 'total-feita' }, el('span', null, c.mercado || 'Total'), c.total ? valorGrande(el('strong'), c.total) : null),
-    el('ul', { class: 'grupo feita' }, ...c.itens.map(i => el('li', null, el('span', null, i.nome, mostraQtd(i) && el('span', { class: 'qtd' }, quantidade(i))), el('span', null, i.preco != null ? so(i.preco) : '')))),
-    el('button', { type: 'button', class: 'apagar', onclick: () => {
-      const antes = agora(), lixo = lixeira();
-      estado = M.apagarCompra(estado, c.id);
-      gravarLixeira([{ quando: Date.now(), compra: c }, ...lixo]);
-      salvar();
-      ir('inicio');
-      avisar('Compra apagada', antes);
-    } }, 'Apagar compra'));
-}
-$('copiar-lista').addEventListener('click', () => copiarLista(compra));
 
 /* ---------- nome da lista ---------- */
 function abrirNome() {
   const l = aberta();
   $('l-nome').value = l.nome || '';
-  $('l-nome').placeholder = nomeDe({ data: l.data });
+  $('l-nome').placeholder = 'Compra';
   abrirPainel($('p-lista'));
   focar('l-nome');
 }
@@ -446,7 +511,7 @@ $('l-apagar').addEventListener('click', () => {
   if (guardada?.itens.length) gravarLixeira([{ quando: Date.now(), lista: guardada }, ...lixo]);
   salvar();
   ir('inicio');
-  avisar('Lista apagada', antes);
+  avisar('Compra apagada', antes);
 });
 
 function linhaItem(i) {
@@ -494,32 +559,27 @@ $('tema').addEventListener('change', e => mudar({ ...estado, cfg: { ...estado.cf
 function desenhar(destaque) {
   const foto = Movimento.antes();
   vestirTema();
-  const l = aberta(), feita = tela === 'compra' ? estado.historico.find(c => c.id === compra) : null;
-  if ((tela === 'lista' && !l) || (tela === 'compra' && !feita)) { tela = 'inicio'; compra = null; }
+  const l = aberta(), noHistorico = tela === 'historico';
+  if (tela === 'lista' && !l) tela = 'inicio';
   guardarLugar();
   const tem = Object.keys(estado.catalogo).length > 0, naLista = tela === 'lista', inicio = tela === 'inicio', emProdutos = tela === 'produtos', r = M.resumo(estado);
   const foco = document.activeElement?.dataset.foco;
 
-  $('titulo').replaceChildren(naLista ? el('button', { type: 'button', class: 'titulo', 'aria-label': nomeDe(l) + ', mudar nome', onclick: abrirNome }, nomeDe(l))
-    : inicio ? 'Minhas listas' : feita ? nomeDe(feita) : 'Meus produtos');
-  $('voltar').hidden = !naLista && !feita;
+  $('titulo').replaceChildren(naLista ? el('button', { type: 'button', class: 'titulo', 'aria-label': (l.nome || 'Compra') + ', mudar nome', onclick: abrirNome }, l.nome || 'Compra')
+    : inicio ? 'Vamos às compras' : noHistorico ? 'Histórico' : 'Meus produtos');
+  $('voltar').hidden = !naLista;
   $('nota-topo').hidden = !emProdutos || !tem;
   $('tela-inicio').hidden = $('nova-compra').hidden = !inicio;
   $('tela-lista').hidden = !naLista;
-  $('tela-compra').hidden = !feita;
+  $('tela-historico').hidden = !noHistorico;
   $('tela-produtos').hidden = !emProdutos || !tem;
   $('sem-produtos').hidden = tem || !(emProdutos || (naLista && !r.total));
   $('adicionar').hidden = !naLista;
   $('buscar').hidden = !emProdutos || !tem;
-  $('copiar-lista').hidden = !feita;
-  $('abas').hidden = !!feita;
-  $('criar').hidden = inicio;
-  $('abas').classList.toggle('sem-mais', inicio);
-  $('nome-aba').textContent = l ? 'Lista' : 'Minhas listas';
-  $('aba-lista').setAttribute('aria-current', emProdutos ? 'false' : 'page');
-  $('aba-produtos').setAttribute('aria-current', emProdutos ? 'page' : 'false');
+  for (const [id, n] of [['lista', 0], ['produtos', 1], ['historico', 2]]) $('aba-' + id).setAttribute('aria-current', LUGAR[tela] === n ? 'page' : 'false');
+  $('guia').style.setProperty('--aba', LUGAR[tela]);
   if (inicio) desenharInicio();
-  if (feita) desenharCompra(feita);
+  if (noHistorico) desenharHistorico();
 
   $('lista').replaceChildren(...(naLista ? M.porCorredor(estado) : []).map(g => el('section', { class: 'corredor' },
     el('h2', null, g.corredor), el('ul', { class: 'grupo' }, ...g.itens.map(linhaItem)))));
@@ -543,7 +603,7 @@ function desenhar(destaque) {
     alvos.forEach(n => n.classList.add('novo'));
     alvos[0]?.scrollIntoView({ block: 'nearest' });
   }
-  Movimento.depois(foto, tela + '|' + (l?.id ?? feita?.id ?? ''));
+  Movimento.depois(foto, tela + '|' + (l?.id ?? ''));
 }
 
 function desenharProdutos() {
@@ -605,7 +665,7 @@ $('adicionar').addEventListener('submit', e => {
 /* ---------- painéis ---------- */
 let rolagem = 0;
 const focar = id => $(id).focus({ preventScroll: true });
-function abrirPainel(d) { avisar(''); rolagem = scrollY; d.showModal(); d.querySelectorAll('.miolo').forEach(m => { m.scrollTop = 0; }); }
+function abrirPainel(d) { avisar(''); rolagem = scrollY; $('folha').style.setProperty('--meio', scrollY + innerHeight / 2 + 'px'); d.showModal(); d.querySelectorAll('.miolo').forEach(m => { m.scrollTop = 0; }); }
 for (const d of document.querySelectorAll('dialog')) {
   d.querySelector('[data-fechar]').addEventListener('click', () => d.close());
   /* Tocar fora fecha, menos quando isso jogaria fora algo digitado. */

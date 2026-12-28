@@ -239,6 +239,15 @@ test('interpretarLeituras: linha perdida volta e sujeira não entra calada', () 
   assert.deepEqual([r.fechou, r.linhas.map((l) => !!l.duvida)], [false, [false, false, false, true]]);
 });
 
+test('sujeira na beirada e valor ilegível não fazem o produto sumir', () => {
+  for (const [a, b, c] of [['| ', '| ', '| '], ['| ', '', ''], ['À ', "' ", 'h '], ['— ', 'b ', "' "]]) {
+    const [x] = M.interpretarNota(`${a}7770 SUCO BOM 240G\n${b}UN\n${c}1,000   R$ 3.19   R$ 3,19`);
+    assert.deepEqual([x.nome, x.un, x.total, x.duvida], ['SUCO BOM 240G', 'un', 319, undefined], a);
+  }
+  const l = M.interpretarNota(leitura(['33333 UVA PASSA\nKG\n0,500   R$ 10,00   R$ 5,00', '33333 UVA PASSA\nKG']));
+  assert.deepEqual(l[2], { nome: 'UVA PASSA', qtd: 1, un: 'kg', precoUn: null, total: null, duvida: true });
+});
+
 test('apagarProdutos e devolverProdutos', () => {
   const e = encadear(M.novoEstado(), (s) => M.criarProduto(s, { nome: 'Pão', preco: 100, data: DATA }), (s) => M.importarNota(s, [linhaNota()], { registrarCompra: true, data: DATA, id: 'h', mercado: 'Alfa' }), (s) => M.marcarProduto(s, 'leite', () => 'x'));
   const vazio = congelar(M.apagarProdutos(e));

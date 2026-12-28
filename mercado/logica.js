@@ -764,6 +764,9 @@
   // "RS 8,64" é "R$ 8,64"; "4, 99" e "9 ,98" são números que o OCR partiu.
   function arrumarLinha(texto) {
     return texto.trim().slice(0, 300)
+      // risco ou letra solta da beirada do papel, antes do que importa: "| 8880 SUCO", "À 29933 BALA"
+      .replace(/^(?:[|'`‘’"“”.,:;~_=\[\]{}\\—–]+\s+)+(?=\S)/, '')
+      .replace(/^[^\s\d#]\s+(?=\d{4,14}\s+\p{L}{2})/u, '')
       .replace(/(^|\s)[RAH][S5$]\s?(?=[0-9OoIl|SB.]+\s?[.,]\s?[0-9OoIl|SB]{2})/g, '$1R$ ')
       .replace(/(R\$ \d{1,3}) (\d\d)(?=\s|$)/g, '$1,$2') // vírgula sumiu: "R$ 31 50"
       .replace(/(\d)\s?([.,])\s(\d{2,3})(?![\d\p{L}.,])/gu, '$1$2$3')
@@ -778,7 +781,7 @@
 
   // Unidade sozinha na linha, abaixo do nome. '' quando é curta mas ilegível.
   function lerUnidadeSolta(linha, comCodigo) {
-    const t = linha.replace(/[^\p{L}\d]/gu, '').toUpperCase();
+    const t = linha.replace(/^\S{1,2}\s+(?=\p{L}{2,3}$)/u, '').replace(/[^\p{L}\d]/gu, '').toUpperCase();
     if (/^(KS|KE|KB|K5|K0|KO|XE|XG|RG)$/.test(t)) return 'kg';
     if (SIGLAS.has(t)) return SIGLAS.get(t);
     return comCodigo && /^\p{L}{1,3}$/u.test(t) ? '' : null;
@@ -902,12 +905,13 @@
   function opcoesDaLinha(coluna, leituras) {
     const certas = maisVotado(coluna.filter((x) => !x.linha.duvida).map((x) => `${x.linha.qtd}|${x.linha.precoUn}|${x.linha.total}`));
     const opcoes = certas.map(({ valor, n }) => { const [qtd, precoUn, total] = valor.split('|').map(Number); return { qtd, precoUn, total, n }; });
-    for (const { linha: l } of coluna) {
-      if (!l.duvida || l.total === null || !l.precoUn) continue;
-      const conta = Math.round(arredondar(l.qtd * l.precoUn));
-      for (const total of new Set(Number.isInteger(l.qtd) ? [conta, l.total] : [conta])) {
-        if (!opcoes.some((o) => o.qtd === l.qtd && o.total === total)) opcoes.push({ qtd: l.qtd, precoUn: total === conta ? l.precoUn : Math.round(total / l.qtd), total, n: 0 });
-      }
+    // Cruza o unitário de uma leitura com o total de outra; numa unidade só, os dois são o mesmo número.
+    const incluir = (qtd, precoUn, total) => { if (!opcoes.some((o) => o.qtd === qtd && o.total === total)) opcoes.push({ qtd, precoUn, total, n: 0 }); };
+    const unitarios = new Set(coluna.map((x) => x.linha.precoUn).filter(Boolean));
+    const totais = new Set(coluna.map((x) => x.linha.total).filter(Boolean));
+    for (const qtd of new Set(coluna.map((x) => x.linha.qtd))) {
+      if (qtd === 1) new Set([...unitarios, ...totais]).forEach((v) => incluir(1, v, v));
+      else unitarios.forEach((u) => totais.forEach((t) => { if (fecha(qtd, u, t)) incluir(qtd, u, t); }));
     }
     if (coluna.length * 2 <= leituras) opcoes.push({ total: 0, ausente: true, n: leituras - coluna.length });
     return opcoes.sort((a, b) => b.n - a.n);
@@ -915,7 +919,7 @@
 
   // Única combinação cuja soma dá o total da nota; null se não há ou se há mais de uma.
   function combinarPelaSoma(opcoes, total) {
-    if (opcoes.some((o) => !o.length) || opcoes.reduce((n, o) => n * o.length, 1) > 3000) return null;
+    if (opcoes.some((o) => !o.length) || opcoes.reduce((n, o) => n * o.length, 1) > 500) return null;
     const achadas = [];
     const andar = (i, soma, escolha) => {
       if (soma > total || achadas.length > 1) return;
@@ -946,8 +950,8 @@
     const soma = primeira.every(Boolean) ? primeira.reduce((s, o) => s + o.total, 0) : null;
     const bate = soma !== null && votos.some(([v]) => v === soma);
     if (bate) total = soma;
-    // Senão, a soma só decide as linhas sem leitura clara; nunca troca um valor já lido.
-    const pelaSoma = bate ? primeira : total === null ? null : combinarPelaSoma(opcoes.map((o, i) => (primeira[i] && !primeira[i].ausente ? [primeira[i]] : o)), total);
+    // Senão, a soma só decide as linhas sem leitura clara; nunca troca um valor que duas leituras viram.
+    const pelaSoma = bate ? primeira : total === null ? null : combinarPelaSoma(opcoes.map((o, i) => (primeira[i] && !primeira[i].ausente && primeira[i].n > 1 ? [primeira[i]] : o)), total);
 
     const itens = [];
     colunas.forEach((coluna, i) => {
@@ -989,6 +993,12 @@
       .split(/\n+/);
     const itens = [];
     let pendente = null; // nome lido, à espera da linha de quantidade e valor
+    let acabou = false; // já passou do total: dali em diante não há produtos
+    // Código e nome lidos, mas nenhum valor: aparece em dúvida, em vez de sumir.
+    const semValor = () => {
+      if (acabou || !pendente || !pendente.codigo || !pendente.nome || pendente.valor !== null || !itens.length) return;
+      itens.push({ numero: pendente.numero, codigo: pendente.codigo === true ? '' : pendente.codigo, unIncerta: false, linha: { nome: pendente.nome, ...{ qtd: 1, un: pendente.un || 'un', precoUn: null, total: null, duvida: true } } });
+    };
     let aberto = null; // item sem total impresso: a linha seguinte pode trazê-lo
 
     const fechar = (detalhe, nome) => {
@@ -1031,6 +1041,8 @@
         }
       }
       if (IGNORAR.test(k)) {
+        semValor();
+        if (/^\W*(?:sub ?-?total|valor total|total|valor a pagar)\b/.test(k) && itens.length) acabou = true;
         pendente = null;
         continue;
       }
@@ -1044,13 +1056,14 @@
       const m = comX || SEM_X.exec(linha);
       if (m) {
         const antes = lerNomeNota(m[1]);
-        const nome = antes.nome ? antes : /\p{L}/u.test(m[1]) ? null : pendente;
+        const nome = antes.nome ? antes : /\p{L}{2}/u.test(m[1]) ? null : pendente;
         fechar(montarDetalhe(m[2], m[3], m[4], m[5], !comX, nome && nome.un), nome);
         continue;
       }
       const nome = lerNomeNota(linha);
       if (nome.nome) {
         const continua = pendente && pendente.comCodigo && !pendente.juntou && pendente.un === undefined && !nome.codigo && pendente.valor === null;
+        if (!continua && nome.codigo) semValor();
         pendente = continua ? { ...pendente, nome: pendente.nome + ' ' + nome.nome, valor: nome.valor, juntou: true } : { ...nome, comCodigo: !!nome.codigo };
       } else if (pendente && pendente.un !== undefined && /\d/.test(linha) && !/-\s*\d/.test(linha)) {
         fechar(detalheIlegivel(linha, pendente.un), pendente);

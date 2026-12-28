@@ -386,6 +386,21 @@
     }
   }
 
+  // Inclinação, em graus, da linha em que as letras se apoiam, e o comprimento dela.
+  function rumo(letras) {
+    let mx = 0, my = 0, xy = 0, xx = 0;
+    for (const l of letras) { mx += l.x0 / letras.length; my += l.y1 / letras.length; }
+    for (const l of letras) { xy += (l.x0 - mx) * (l.y1 - my); xx += (l.x0 - mx) ** 2; }
+    return { graus: Math.atan2(xy, xx || 1) * 180 / Math.PI, peso: letras[letras.length - 1].x1 - letras[0].x0 };
+  }
+  // O do meio, contando o comprimento: linhas curtas ou tortas não puxam o resultado.
+  function rumoTipico(rumos) {
+    rumos.sort((a, b) => a.graus - b.graus);
+    let resto = rumos.reduce((t, x) => t + x.peso, 0) / 2;
+    for (const x of rumos) if ((resto -= x.peso) <= 0) return x.graus;
+    return 0;
+  }
+
   // Acha onde está o texto: letras são manchas de tamanho parecido, enfileiradas. Azulejo, veio de
   // madeira e objetos na mesa não formam filas. Devolve a região e a altura típica da letra.
   function acharTexto({ px, w, h }) {
@@ -449,12 +464,14 @@
     if (alturas.length < 30) return null;
     const letra = alturas[alturas.length >> 1];
     // Colunas cobertas por várias palavras; o maior trecho contínuo é a nota.
-    const col = new Int32Array(w + 1), boas = [];
+    const col = new Int32Array(w + 1), boas = [], rumos = [];
     for (const f of palavras) {
       const med = f.letras.map(l => l.h).sort((a, b) => a - b)[f.letras.length >> 1];
       if (med < letra * 0.6 || med > letra * 1.7) continue;
       const q = { x0: f.letras[0].x0, x1: f.ultima.x1, y0: Math.min(...f.letras.map(l => l.y0)), y1: Math.max(...f.letras.map(l => l.y1)), n: f.letras.length };
       boas.push(q); col[q.x0]++; col[q.x1 + 1]--;
+      const pe = f.letras.filter(l => l.h > med * 0.8);
+      if (pe.length >= 5) rumos.push(rumo(pe));
     }
     let ativo = 0, pico = 0;
     for (let x = 0; x < w; x++) { ativo += col[x]; col[x] = ativo; if (ativo > pico) pico = ativo; }
@@ -467,11 +484,12 @@
       if (!maior || trecho.n > maior.n) maior = trecho;
     }
     if (!maior) return null;
-    const dentro = boas.filter(b => b.x1 >= maior.x0 && b.x0 <= maior.x1);
+    // A nota pode afinar de uma ponta à outra: vai até a última palavra perto dela, não só até onde há muitas.
+    const perto = letra * 6, dentro = boas.filter(b => b.x1 >= maior.x0 - perto && b.x0 <= maior.x1 + perto);
     const m = letra * 2;
-    const x0 = Math.max(0, maior.x0 - m), x1 = Math.min(w, maior.x1 + m);
+    const x0 = Math.max(0, Math.min(...dentro.map(b => b.x0)) - m), x1 = Math.min(w, Math.max(...dentro.map(b => b.x1)) + m);
     const y0 = Math.max(0, Math.min(...dentro.map(b => b.y0)) - m), y1 = Math.min(h, Math.max(...dentro.map(b => b.y1)) + m);
-    return { x: Math.floor(x0), y: Math.floor(y0), w: Math.ceil(x1 - x0), h: Math.ceil(y1 - y0), letra, quantas: dentro.reduce((a, b) => a + b.n, 0) };
+    return { x: Math.floor(x0), y: Math.floor(y0), w: Math.ceil(x1 - x0), h: Math.ceil(y1 - y0), letra, torto: rumos.length < 5 ? 0 : rumoTipico(rumos), quantas: dentro.reduce((a, b) => a + b.n, 0) };
   }
 
   // Pedaço do meio da região, já na altura de letra boa, para descobrir se está de cabeça para baixo.
@@ -564,8 +582,16 @@
     // Em pé ou deitada? Fica na frente a posição com mais palavras enfileiradas.
     const posicoes = [];
     for (const graus of angulos) {
-      const reta = await ate(girar(im, graus)), reg = acharTexto(reta);
-      if (reg) posicoes.push({ graus, reta, reg });
+      let p = null;
+      // O piso e a beirada da mesa enganam a medida da foto inteira; as linhas da própria nota acertam o resto.
+      for (let certo = graus, vez = 0; vez < 3; vez++) {
+        const reta = await ate(girar(im, certo)), reg = acharTexto(reta);
+        if (!reg || (p && reg.quantas < p.reg.quantas * 0.7)) break;
+        p = { graus: certo, reta, reg };
+        if (Math.abs(reg.torto) < 0.25) break;
+        certo += reg.torto;
+      }
+      if (p) posicoes.push(p);
       await ate(respirar());
     }
     if (!posicoes.length) throw erro('vazio', 'Não encontrei texto na foto. Aproxime a câmera e use boa luz.');
