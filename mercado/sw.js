@@ -1,11 +1,11 @@
 /* Service worker só do Mercado. Ao mudar qualquer arquivo: subir V aqui e os ?v= no index.html.
    Ao trocar os arquivos da pasta ocr/: subir OCR. */
-const V = '7';
+const V = '8';
 const PREFIXO = 'mercado-';
 const CACHE = PREFIXO + 'v' + V;
 const OCR = PREFIXO + 'ocr-1';
 const ARQUIVOS = ['./', 'estilo.css?v=' + V, 'logica.js?v=' + V, 'nota.js?v=' + V, 'app.js?v=' + V,
-  'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
+  'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'rubik.woff2',
   ...['sacola', 'hortifruti', 'carnes', 'frios', 'padaria', 'mercearia', 'bebidas', 'congelados', 'limpeza', 'higiene', 'pet', 'outros', 'moeda', 'carrinho', 'bau', 'cofre', 'nota', 'lixeira'].map(n => 'img-' + n + '.webp')];
 const RAIZ = new URL('./', self.location).pathname;
 

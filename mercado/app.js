@@ -335,8 +335,8 @@ return { antes, depois, contar, esquecer, sair, expandir, moedas };
 })();
 
 /* ---------- guardar e abrir ---------- */
-/* O claro é o padrão. Até a v5 o app era preto por padrão: quem vem de lá começa no claro e muda em Ajustes. */
-const estadoNovo = () => ({ ...M.novoEstado(), cfg: { tema: 'claro' } });
+/* O escuro é o padrão. Na v7 o claro era gravado sem ninguém escolher: quem vem de lá, ou de antes, começa no escuro e muda em Ajustes. */
+const estadoNovo = () => ({ ...M.novoEstado(), cfg: { tema: 'escuro' } });
 let estado = estadoNovo();
 const campo = $('novo');
 const instalado = !/iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -358,7 +358,7 @@ function abrir() {
   try {
     const lido = JSON.parse(bruto);
     estado = M.normalizar(lido, hoje());
-    if (!(lido.visual >= 6)) estado.cfg.tema = 'claro';
+    if (!(lido.visual >= 8)) estado.cfg.tema = 'escuro';
     return migra;
   } catch (e) {
     try {
@@ -372,7 +372,7 @@ function abrir() {
 let salvou = true;
 function salvar() {
   try {
-    localStorage.setItem(CHAVE, JSON.stringify({ ...estado, visual: 6 }));
+    localStorage.setItem(CHAVE, JSON.stringify({ ...estado, visual: 8 }));
     if (!salvou) alerta('');
     salvou = true;
   } catch (e) {
@@ -578,16 +578,25 @@ $('l-apagar').addEventListener('click', () => {
   avisar('Compra apagada', antes);
 });
 
+const quadrado = (marcado, nome, foco, onde) => el('button', { type: 'button', class: 'marca', role: 'checkbox', 'aria-checked': String(marcado), 'aria-label': nome, 'data-foco': foco, onclick: () => { vibrar(); onde(); } },
+  el('span', { class: 'caixa' }, el('span', { class: 'visto' }, icone('ok'))));
+const fora = (rotulo, onclick) => el('button', { type: 'button', class: 'tirar', 'aria-label': rotulo, onclick }, icone('x'));
+function tirarItem(id) {
+  const antes = agora(), item = estado.itens.find(i => i.id === id);
+  if (!item) return;
+  mudar(M.remover(estado, id));
+  avisar(item.nome + ' saiu da compra', antes);
+}
 function linhaItem(i) {
   const previsto = i.preco == null ? M.estimar(estado, i) : null;
   const falta = i.pego && i.preco == null && previsto == null;
   return el('li', { class: 'item' + (i.pego ? ' pego' : ''), 'data-id': i.id },
-    el('button', { type: 'button', class: 'marca', role: 'checkbox', 'aria-checked': String(i.pego), 'data-foco': 'm' + i.id, onclick: () => { vibrar(); mudarItem(M.alternar(estado, i.id)); } },
-      el('span', { class: 'caixa' }, el('span', { class: 'visto' }, icone('ok'))),
-      el('span', null, el('span', { class: 'nome' }, i.nome), mostraQtd(i) && el('span', { class: 'qtd' }, quantidade(i)))),
-    el('button', { type: 'button', class: 'preco' + (falta ? ' falta' : previsto != null ? ' previsto' : ''), 'data-foco': 'p' + i.id, onclick: () => abrirEdicao(i.id),
+    quadrado(i.pego, i.nome, 'm' + i.id, () => mudarItem(M.alternar(estado, i.id))),
+    el('button', { type: 'button', class: 'editar', 'data-foco': 'p' + i.id, onclick: () => abrirEdicao(i.id),
       'aria-label': (falta ? 'Pôr preço em ' : 'Editar ') + i.nome + (i.preco != null ? ', ' + dinheiro(i.preco) : previsto != null ? ', cerca de ' + dinheiro(previsto) : '') },
-      i.preco != null ? so(i.preco) : previsto != null ? so(previsto) : falta ? 'Pôr preço' : icone('lapis')));
+      el('span', { class: 'rotulo' }, el('span', { class: 'nome' }, i.nome), mostraQtd(i) && el('span', { class: 'qtd' }, quantidade(i))),
+      el('span', { class: 'preco' + (falta ? ' falta' : previsto != null ? ' previsto' : '') }, i.preco != null ? so(i.preco) : previsto != null ? so(previsto) : falta ? 'Pôr preço' : icone('lapis'))),
+    fora('Tirar ' + i.nome + ' da compra', () => tirarItem(i.id)));
 }
 
 function marcar(p) {
@@ -596,13 +605,12 @@ function marcar(p) {
 }
 function linhaProduto(p) {
   return el('li', { class: 'item', 'data-id': p.chave, 'data-corredor': p.corredor },
-    estado.atual == null ? el('button', { type: 'button', class: 'marca so-nome', tabindex: '-1', 'aria-hidden': 'true', onclick: () => abrirProduto(p.chave) }, selo(p.corredor), el('span', { class: 'nome' }, p.nome)) :
-    el('button', { type: 'button', class: 'marca', role: 'checkbox', 'aria-checked': String(p.naLista), 'data-foco': 'm' + p.chave, onclick: () => { vibrar(); marcar(p); } },
-      el('span', { class: 'caixa' }, el('span', { class: 'visto' }, icone('ok'))),
-      el('span', { class: 'nome' }, p.nome)),
-    el('button', { type: 'button', class: 'preco', 'data-foco': 'p' + p.chave, onclick: () => abrirProduto(p.chave),
+    estado.atual != null && quadrado(p.naLista, p.nome, 'm' + p.chave, () => marcar(p)),
+    el('button', { type: 'button', class: 'editar', 'data-foco': 'p' + p.chave, onclick: () => abrirProduto(p.chave),
       'aria-label': 'Editar ' + p.nome + (p.ultimoPreco != null ? ', ' + dinheiro(p.ultimoPreco) + ' ' + POR[p.un] : '') },
-      ...(p.ultimoPreco != null ? [so(p.ultimoPreco), p.un !== 'un' && el('small', null, POR[p.un])] : [icone('lapis')])));
+      selo(p.corredor), el('span', { class: 'rotulo' }, el('span', { class: 'nome' }, p.nome)),
+      el('span', { class: 'preco' }, ...(p.ultimoPreco != null ? [so(p.ultimoPreco), p.un !== 'un' && el('small', null, POR[p.un])] : [icone('lapis')]))),
+    fora('Excluir ' + p.nome, () => excluirProduto(p.chave)));
 }
 
 /* Valor dos itens já pegos: preço posto no item ou, sem ele, o da última compra. */
@@ -619,7 +627,7 @@ function vestirTema() {
   const d = document.documentElement;
   d.dataset.tema = estado.cfg.tema;
   d.dataset.cor = estado.cfg.cor || 'ameixa';
-  const barra = getComputedStyle(d).getPropertyValue('--c1').trim();
+  const barra = getComputedStyle(document.querySelector('.topo')).backgroundColor;
   document.querySelectorAll('meta[name=theme-color]').forEach(m => { m.content = barra; });
 }
 $('cor').addEventListener('change', e => mudar({ ...estado, cfg: { ...estado.cfg, cor: e.target.value } }));
@@ -682,7 +690,6 @@ function desenharProdutos() {
   const k = M.chave($('busca').value), achados = M.produtos(estado).filter(p => p.chave.includes(k));
   const texto = arruma($('busca').value);
   /* Durante a busca, "todos" poderia parecer só os encontrados. */
-  $('dica-excluir').hidden = !!texto || !achados.length || aprendido();
   $('apagar-todos').hidden = !!texto || achados.length < 2;
   $('produtos').replaceChildren(...(achados.length ? [el('ul', { class: 'grupo' }, ...achados.map(linhaProduto))]
     : texto ? [el('p', { class: 'nada' }, 'Nenhum produto com “' + texto + '”.'),
@@ -827,10 +834,6 @@ function excluirProduto(k) {
   mudar(M.removerProduto(estado, k));
   avisar(p.nome + ' foi para a Lixeira', antes);
 }
-/* A dica some depois do primeiro produto excluído arrastando. */
-const DICA = 'mercado-dica-excluir';
-const aprendido = () => { try { return !!localStorage.getItem(DICA); } catch (e) { return false; } };
-function aprendeu() { try { localStorage.setItem(DICA, '1'); } catch (e) { /* a dica continua */ } }
 /* ---------- apagar todos os produtos ---------- */
 /* Além do Desfazer, que some logo, uma cópia fica no aparelho por 30 dias. */
 const APAGADOS = 'mercado-apagados';
@@ -930,7 +933,7 @@ $('f-editar').addEventListener('submit', e => {
 });
 $('e-apagar').addEventListener('click', () => {
   $('p-editar').close();
-  mudarItem(M.remover(estado, editando.id));
+  tirarItem(editando.id);
 });
 
 /* ---------- mercados ---------- */
@@ -1391,7 +1394,7 @@ new ResizeObserver(() => raiz.style.setProperty('--doca', $('doca').offsetHeight
     setTimeout(() => {
       if (!n.isConnected) return;
       const { id } = n.dataset;
-      if (n.closest('#produtos')) { aprendeu(); excluirProduto(id); } else if (n.closest('#lista')) mudarItem(M.remover(estado, id));
+      if (n.closest('#produtos')) excluirProduto(id); else if (n.closest('#lista')) tirarItem(id);
       else if (n.closest('#historico')) excluirCompra(id); else excluirLista(id);
       /* Não deu para guardar a cópia: a linha volta. */
       if (n.isConnected) { delete n.dataset.fora; n.classList.remove('embora'); aberta = n; fechar(); }

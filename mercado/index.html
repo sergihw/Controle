@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-tema="claro" data-cor="ameixa">
+<html lang="pt-BR" data-tema="escuro" data-cor="ameixa">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -11,12 +11,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mercado">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#4b1d52">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#4b1d52">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#241643">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#241643">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="rubik.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="estilo.css?v=7">
+<link rel="stylesheet" href="estilo.css?v=8">
 </head>
 <body>
 <svg width="0" height="0" class="simbolos" aria-hidden="true">
@@ -78,7 +79,6 @@
   </div>
 
   <div id="tela-produtos" hidden>
-    <p class="ajuda" id="dica-excluir" hidden>Arraste um produto para a esquerda para excluir.</p>
     <div id="produtos"></div>
     <button type="button" class="apagar" id="apagar-todos">Apagar todos os produtos</button>
   </div>
@@ -264,7 +264,7 @@
       <section class="bloco">
         <h3 id="t-cor">Cor</h3>
         <div class="cores" id="cor" role="radiogroup" aria-labelledby="t-cor">
-          <label data-cor="ameixa"><input type="radio" name="cor" value="ameixa"><i></i><span>Ameixa</span></label>
+          <label data-cor="ameixa"><input type="radio" name="cor" value="ameixa"><i></i><span>Roxo</span></label>
           <label data-cor="azul"><input type="radio" name="cor" value="azul"><i></i><span>Azul</span></label>
           <label data-cor="terracota"><input type="radio" name="cor" value="terracota"><i></i><span>Terracota</span></label>
         </div>
@@ -296,8 +296,8 @@
   </div>
 </dialog>
 
-<script src="logica.js?v=7"></script>
-<script src="nota.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="logica.js?v=8"></script>
+<script src="nota.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
