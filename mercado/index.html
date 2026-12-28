@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-tema="escuro">
+<html lang="pt-BR" data-tema="claro" data-cor="ameixa">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -11,17 +11,16 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mercado">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#0b0b0c">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b0c">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#4b1d52">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#4b1d52">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="estilo.css?v=5">
+<link rel="stylesheet" href="estilo.css?v=6">
 </head>
 <body>
 <svg width="0" height="0" class="simbolos" aria-hidden="true">
   <symbol id="i-voltar" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
-  <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 5.5 15"/></symbol>
   <symbol id="i-desfazer" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4"/><path d="M4 9h10a5 5 0 0 1 0 10h-4"/></symbol>
   <symbol id="i-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
   <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -31,6 +30,21 @@
   <symbol id="i-lapis" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z"/><path d="M14 6.5l3.5 3.5"/></symbol>
   <symbol id="i-lista" viewBox="0 0 24 24"><path d="M4 6.5l1.5 1.5L8 5M4 16.5L5.5 18 8 15M12 7h8M12 17h8"/></symbol>
   <symbol id="i-produtos" viewBox="0 0 24 24"><path d="M6 8.5h12l1 11.5H5zM8.7 11V7a3.3 3.3 0 0 1 6.6 0v4"/></symbol>
+  <symbol id="c-hortifruti" viewBox="0 0 24 24"><path d="M12 8c-2-2-7-1.5-7 4 0 5 3 8.5 5 8.5 1 0 1-.5 2-.5s1 .5 2 .5c2 0 5-3.5 5-8.5 0-5.5-5-6-7-4zM12 8c0-2 1-4 3-4.5"/></symbol>
+  <symbol id="c-carnes" viewBox="0 0 24 24"><path d="M13.5 4a6 6 0 0 1 4 10c-2 2-5 2-7 1.5L7 19a2 2 0 1 1-2.5-2.5L8 13c-.6-2-.5-5 1.5-7a6 6 0 0 1 4-2z"/></symbol>
+  <symbol id="c-frios" viewBox="0 0 24 24"><path d="M3 12.5L14 5c4 0 7 3.5 7 7.500zM3 12.500V19h18v-6.500M8 16h.01M14 16h.01"/></symbol>
+  <symbol id="c-padaria" viewBox="0 0 24 24"><path d="M5 10.500A3 3 0 0 1 7 5h10a3 3 0 0 1 2 5.500V18a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zM10 9l-1 2M14.500 9l-1 2"/></symbol>
+  <symbol id="c-mercearia" viewBox="0 0 24 24"><path d="M7 4h10v3H7zM9 7a3 3 0 0 0-3 3v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-8a3 3 0 0 0-3-3M6 12h12M6 16h12"/></symbol>
+  <symbol id="c-bebidas" viewBox="0 0 24 24"><path d="M10 3h4v4l2 3v9a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-9l2-3zM8 13h8"/></symbol>
+  <symbol id="c-congelados" viewBox="0 0 24 24"><path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9"/></symbol>
+  <symbol id="c-limpeza" viewBox="0 0 24 24"><path d="M9 10h6l1 10H8zM10 10V6h5M15 6V4H9L7 6M18 4h.01M18 7h.01"/></symbol>
+  <symbol id="c-higiene" viewBox="0 0 24 24"><path d="M12 3.500c3 4 6 6.800 6 10.500a6 6 0 0 1-12 0c0-3.700 3-6.500 6-10.500zM9.500 14.500a2.500 2.500 0 0 0 2 2.500"/></symbol>
+  <symbol id="c-pet" viewBox="0 0 24 24"><path d="M12 12c3 0 5 2.500 5 5s-2 2.500-5 2.500S7 19.500 7 17s2-5 5-5z"/><path stroke-width="3" d="M6 11h.01M9.500 7h.01M14.500 7h.01M18 11h.01"/></symbol>
+  <symbol id="c-outros" viewBox="0 0 24 24"><path d="M6 8.500h12l1 11.500H5zM8.700 11V7a3.300 3.300 0 0 1 6.600 0v4"/></symbol>
+  <symbol id="i-carro" viewBox="0 0 24 24"><path d="M2.5 4.500h2.500l2.200 10.500h10.300l2-7.500H6"/><circle cx="9" cy="19" r="1.500"/><circle cx="16" cy="19" r="1.500"/></symbol>
+  <symbol id="i-lixo" viewBox="0 0 24 24"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13M10 11v5.500M14 11v5.500"/></symbol>
+  <symbol id="i-historico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-seta" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
   <symbol id="i-nota" viewBox="0 0 24 24"><path d="M6 3l2 1.5L10 3l2 1.5L14 3l2 1.5L18 3v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/><path d="M9.5 9h5M9.5 13h5"/></symbol>
 </svg>
 
@@ -38,14 +52,16 @@
 
 <main class="folha" id="folha">
   <header class="topo">
-    <button type="button" class="redondo" id="voltar" aria-label="Voltar às minhas listas"><svg aria-hidden="true"><use href="#i-voltar"/></svg></button>
+    <button type="button" class="redondo" id="voltar" aria-label="Voltar"><svg aria-hidden="true"><use href="#i-voltar"/></svg></button>
     <h1 id="titulo"></h1>
+    <button type="button" class="redondo" id="abrir-lixeira" aria-label="Lixeira" hidden><svg aria-hidden="true"><use href="#i-lixo"/></svg></button>
     <button type="button" class="redondo abre-nota" id="nota-topo" aria-label="Ler nota fiscal"><svg aria-hidden="true"><use href="#i-nota"/></svg></button>
   </header>
 
   <p class="alerta" id="alerta" role="alert" hidden></p>
 
   <div id="tela-inicio">
+    <img class="sacola" id="sacola" src="img-sacola.webp" width="617" height="760" alt="">
     <section class="vazio" id="sem-listas" hidden>
       <h2>O que está faltando em casa?</h2>
     </section>
@@ -53,11 +69,15 @@
     <p class="dica" id="dica-instalar" hidden>Para usar como aplicativo: Compartilhar, “Adicionar à Tela de Início”. Faça isso antes de começar.</p>
   </div>
 
-  <div id="tela-compra" hidden></div>
+  <div id="tela-historico" hidden>
+    <ul class="grupo" id="historico"></ul>
+    <section class="vazio" id="sem-historico"><h2>Suas compras feitas aparecem aqui</h2></section>
+  </div>
 
   <div id="tela-lista">
     <section class="carrinho" id="carrinho" aria-label="Resumo da compra" hidden>
       <div><span>Estimativa</span><strong id="valor"></strong><small id="sem-preco"></small><small id="contagem"></small></div>
+      <div class="trilho" id="trilho" aria-hidden="true"><i></i><b><svg id="carro"><use href="#i-carro"/></svg></b></div>
       <button type="button" class="principal" id="abrir-finalizar" hidden>Finalizar</button>
     </section>
     <div id="lista"></div>
@@ -69,8 +89,8 @@
   </div>
 
   <div id="tela-produtos" hidden>
+    <p class="ajuda" id="dica-excluir" hidden>Arraste um produto para a esquerda para excluir.</p>
     <div id="produtos"></div>
-    <button type="button" class="largo devolver" hidden></button>
     <button type="button" class="apagar" id="apagar-todos">Apagar todos os produtos</button>
   </div>
 
@@ -84,7 +104,7 @@
 </main>
 
 <div class="doca" id="doca">
-  <button type="button" class="principal largo" id="nova-compra">Nova compra</button>
+  <button type="button" class="principal largo" id="nova-compra">Começar compra</button>
   <div class="fichas" id="fichas" role="group" aria-label="Sugestões" hidden></div>
   <form class="adicionar" id="adicionar" novalidate autocomplete="off">
     <input id="novo" type="text" aria-label="Pôr na lista" placeholder="Pôr na lista: leite 2, pão" enterkeyhint="enter" autocapitalize="sentences" autocomplete="off">
@@ -93,13 +113,14 @@
   <form class="adicionar" id="buscar" role="search" novalidate autocomplete="off" hidden>
     <input id="busca" type="search" aria-label="Buscar produto" placeholder="Buscar produto" enterkeyhint="search" autocapitalize="none" autocomplete="off">
   </form>
-  <button type="button" class="principal largo" id="copiar-lista" hidden>Copiar lista</button>
   <div class="aviso" id="aviso" role="status"></div>
   <nav class="abas" id="abas" aria-label="Telas">
-    <button type="button" id="aba-lista"><svg aria-hidden="true"><use href="#i-lista"/></svg><span id="nome-aba"></span></button>
-    <button type="button" class="criar" id="criar" data-criar aria-label="Criar produto"><svg aria-hidden="true"><use href="#i-mais"/></svg></button>
-    <button type="button" id="aba-produtos"><svg aria-hidden="true"><use href="#i-produtos"/></svg>Meus produtos</button>
+    <i class="guia" id="guia" aria-hidden="true"></i>
+    <button type="button" id="aba-lista"><svg aria-hidden="true"><use href="#i-lista"/></svg>Compra</button>
+    <button type="button" id="aba-produtos"><svg aria-hidden="true"><use href="#i-produtos"/></svg>Produtos</button>
+    <button type="button" id="aba-historico"><svg aria-hidden="true"><use href="#i-historico"/></svg>Histórico</button>
     <button type="button" id="desfazer" hidden><svg aria-hidden="true"><use href="#i-desfazer"/></svg>Desfazer</button>
+    <button type="button" class="criar" id="criar" data-criar aria-label="Criar produto"><svg aria-hidden="true"><use href="#i-mais"/></svg></button>
   </nav>
 </div>
 
@@ -130,7 +151,7 @@
     <header><h2 id="t-apagar" tabindex="-1" autofocus></h2><button type="button" class="redondo" data-fechar aria-label="Fechar"><svg aria-hidden="true"><use href="#i-x"/></svg></button></header>
     <div class="miolo">
       <p>Os preços guardados vão junto. Suas listas e compras feitas continuam.</p>
-      <p class="ajuda">Você pode trazer tudo de volta por 30 dias, em Meus produtos.</p>
+      <p class="ajuda">Você pode trazer tudo de volta por 30 dias, na Lixeira.</p>
       <p class="erro" id="a-erro" role="alert"></p>
       <div class="lado"><button type="button" class="largo" id="a-nao">Cancelar</button><button type="button" class="principal largo" id="a-sim">Apagar todos</button></div>
     </div>
@@ -216,13 +237,24 @@
 
 <dialog id="p-lista" aria-labelledby="t-lista">
   <form id="f-lista" class="painel" novalidate autocomplete="off">
-    <header><h2 id="t-lista">Nome da lista</h2><button type="button" class="redondo" data-fechar aria-label="Fechar"><svg aria-hidden="true"><use href="#i-x"/></svg></button></header>
+    <header><h2 id="t-lista">Nome da compra</h2><button type="button" class="redondo" data-fechar aria-label="Fechar"><svg aria-hidden="true"><use href="#i-x"/></svg></button></header>
     <div class="miolo">
       <label class="campo"><input id="l-nome" type="text" aria-labelledby="t-lista" autocapitalize="sentences"></label>
-      <button type="button" class="apagar" id="l-apagar">Apagar lista</button>
+      <button type="button" class="apagar" id="l-apagar">Apagar compra</button>
     </div>
     <footer><button type="submit" class="principal largo">Salvar</button></footer>
   </form>
+</dialog>
+
+<dialog id="p-lixeira" aria-labelledby="t-lixeira">
+  <div class="painel">
+    <header><h2 id="t-lixeira" tabindex="-1" autofocus>Lixeira</h2><button type="button" class="redondo" data-fechar aria-label="Fechar"><svg aria-hidden="true"><use href="#i-x"/></svg></button></header>
+    <div class="miolo">
+      <p class="ajuda" id="x-estado" role="status"></p>
+      <button type="button" class="largo devolver" hidden></button>
+      <ul class="precos" id="x-lista"></ul>
+    </div>
+  </div>
 </dialog>
 
 <dialog id="p-ajustes" aria-labelledby="t-ajustes">
@@ -237,15 +269,18 @@
           <label><input type="radio" name="tema" value="escuro"><span>Escuro</span></label>
         </div>
       </section>
+      <section class="bloco">
+        <h3 id="t-cor">Cor</h3>
+        <div class="cores" id="cor" role="radiogroup" aria-labelledby="t-cor">
+          <label data-cor="ameixa"><input type="radio" name="cor" value="ameixa"><i></i><span>Ameixa</span></label>
+          <label data-cor="azul"><input type="radio" name="cor" value="azul"><i></i><span>Azul</span></label>
+          <label data-cor="terracota"><input type="radio" name="cor" value="terracota"><i></i><span>Terracota</span></label>
+        </div>
+      </section>
       <section class="bloco" id="m-bloco" hidden>
         <h3>Mercados</h3>
         <div id="m-lista"></div>
         <p class="ajuda" id="m-estado" role="status"></p>
-      </section>
-      <section class="bloco" id="x-bloco" hidden>
-        <h3>Compras apagadas</h3>
-        <p>Ficam aqui por 30 dias.</p>
-        <ul class="precos" id="x-lista"></ul>
       </section>
       <section class="bloco">
         <h3>Backup</h3>
@@ -269,8 +304,8 @@
   </div>
 </dialog>
 
-<script src="logica.js?v=5"></script>
-<script src="nota.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="logica.js?v=6"></script>
+<script src="nota.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

@@ -5,6 +5,7 @@
   const CORREDORES = Object.freeze(['Hortifruti', 'Carnes', 'Frios e laticínios', 'Padaria', 'Mercearia', 'Bebidas', 'Congelados', 'Limpeza', 'Higiene', 'Pet', 'Outros']);
   const UNIDADES = Object.freeze(['un', 'kg', 'g', 'L', 'ml', 'pct', 'cx', 'dz']);
   const TEMAS = ['auto', 'claro', 'escuro'];
+  const CORES = ['ameixa', 'azul', 'terracota'];
   const QTD_MAX = 99999;
 
   const PRODUTOS = {
@@ -727,9 +728,16 @@
     return fecha(qtd, unit, total) ? { qtd, un, precoUn: Math.round(unit), total, conferido: true } : emDuvida(qtd, un, Math.round(unit), total);
   }
 
+  // O OCR às vezes põe um risco no meio do código de barras ("7891478/62961")
+  // ou erra o nº do item que vem antes dele ("OO5", "8011").
+  const limparCodigo = (t) => t.replace(/^[\s—–\-:;.,|\][~_']+(?=[\d\p{L}])/u, '').replace(/^(\s*(?:\d{1,3}\s+)?)([\d/\][]{9,18})(?=\s)/, (tudo, antes, cod) => {
+    const digitos = cod.replace(/\D/g, '');
+    return digitos.length >= 8 ? antes + digitos.slice(0, 14) : tudo;
+  }).replace(/^(?:[A-Z](?=\d{4,7}\s)|[A-Z]{1,2}(?=\d{8,14}\s))/, '').replace(/^\s*(?:\d{4}|[\dOoIlSB]{0,2}[OoIlSB][\dOoIlSB]{0,2})\s+(?=\d{12,14}\s+\p{L})/u, '');
+
   // Separa nº do item e código de barras do nome impresso.
   function lerNomeNota(texto) {
-    let t = texto.replace(/\(\s*c[óo]d[^)]*\)?/giu, ' ').replace(/\bV[l1I]\.?\s*Total\b.*$/i, ' ').trim();
+    let t = limparCodigo(texto).replace(/\(\s*c[óo]d[^)]*\)?/giu, ' ').replace(/\bV[l1I]\.?\s*Total\b.*$/i, ' ').trim();
     let numero = null;
     let codigo = false;
     const n = /^[#*]?\s*(\d{1,3})[\s.)-]+(?=\S)/.exec(t);
@@ -749,7 +757,7 @@
       valor = lerDinheiro(v[1]).valor;
       t = t.slice(0, v.index);
     }
-    t = espacos(t.replace(/\s\d{8,14}\s*$/, '')).replace(/^[\s.,;:*|_-]+|[\s.,;:*|_-]+$/g, '');
+    t = espacos(t.replace(/\s\d{8,14}\s*$/, '')).replace(/^[\s.,;:*|_—–-]+|[\s.,;:*|_—–-]+$/g, '');
     const legivel = (t.match(/\p{L}{3,}/gu) || []).some((p) => !SIGLAS.has(p.toUpperCase()));
     return { nome: legivel ? t : '', numero, codigo, valor };
   }
@@ -757,7 +765,11 @@
   // "RS 8,64" é "R$ 8,64"; "4, 99" e "9 ,98" são números que o OCR partiu.
   function arrumarLinha(texto) {
     return texto.trim().slice(0, 300)
+      // risco ou letra solta da beirada do papel, antes do que importa: "| 8880 SUCO", "À 29933 BALA"
+      .replace(/^(?:[|'`‘’"“”.,:;~_=\[\]{}\\—–]+\s+)+(?=\S)/, '')
+      .replace(/^[^\s\d#]\s+(?=\d{4,14}\s+\p{L}{2})/u, '')
       .replace(/(^|\s)[RAH][S5$]\s?(?=[0-9OoIl|SB.]+\s?[.,]\s?[0-9OoIl|SB]{2})/g, '$1R$ ')
+      .replace(/(R\$ \d{1,3}) (\d\d)(?=\s|$)/g, '$1,$2') // vírgula sumiu: "R$ 31 50"
       .replace(/(\d)\s?([.,])\s(\d{2,3})(?![\d\p{L}.,])/gu, '$1$2$3')
       .replace(/(\d)\s([.,])(\d{2,3})(?![\d\p{L}.,])/gu, '$1$2$3');
   }
@@ -770,7 +782,7 @@
 
   // Unidade sozinha na linha, abaixo do nome. '' quando é curta mas ilegível.
   function lerUnidadeSolta(linha, comCodigo) {
-    const t = linha.replace(/[^\p{L}\d]/gu, '').toUpperCase();
+    const t = linha.replace(/^\S{1,2}\s+(?=\p{L}{2,3}$)/u, '').replace(/[^\p{L}\d]/gu, '').toUpperCase();
     if (/^(KS|KE|KB|K5|K0|KO|XE|XG|RG)$/.test(t)) return 'kg';
     if (SIGLAS.has(t)) return SIGLAS.get(t);
     return comCodigo && /^\p{L}{1,3}$/u.test(t) ? '' : null;
@@ -822,6 +834,156 @@
 
   // Devolve também linhas com `duvida: true`: a conta não fechou e o usuário confere.
   function interpretarNota(texto) {
+    const itens = itensDaNota(texto);
+    resolverPelaSoma(itens.map((x) => x.linha), totalConfirmado([texto]));
+    itens.forEach((x) => { if (x.unIncerta) x.linha.duvida = true; });
+    return juntarIguais(itens).map((x) => x.linha);
+  }
+
+  // Total em que dá para confiar: as linhas "total" e "a pagar" dizem o mesmo, ou leituras diferentes concordam.
+  // Uma leitura divergente já exige maioria folgada: "9" e "8" se confundem fácil.
+  function votosDoTotal(textos) {
+    const lidos = textos.map(dadosDaNota).filter((d) => d.total !== null);
+    const votos = new Map();
+    lidos.forEach((d) => votos.set(d.total, (votos.get(d.total) || 0) + 1));
+    lidos.forEach((d) => votos.set(d.aPagar, (votos.get(d.aPagar) || 0) + 1));
+    return [...votos].sort((x, y) => y[1] - x[1]);
+  }
+  function totalConfirmado(textos) {
+    const [a, b] = votosDoTotal(textos);
+    return a && a[1] > 1 && (!b || a[1] > 2 * b[1]) ? a[0] : null;
+  }
+
+  function distancia(a, b) {
+    let p = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const c = [i];
+      for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      p = c;
+    }
+    return p[b.length];
+  }
+
+  // Quanto dois itens de leituras diferentes parecem ser a mesma linha do papel; 0 = não são.
+  function parecidos(x, y) {
+    const a = chave(x.linha.nome);
+    const b = chave(y.linha.nome);
+    const nome = 1 - distancia(a, b) / Math.max(a.length, b.length, 1);
+    const mesmoCodigo = x.codigo && x.codigo === y.codigo;
+    if (!mesmoCodigo && nome < 0.7) return 0;
+    return nome + (mesmoCodigo ? 1 : 0) + (x.linha.total !== null && x.linha.total === y.linha.total ? 0.5 : 0);
+  }
+
+  // Põe os itens de outra leitura ao lado dos que já existem, sempre na ordem do papel.
+  function alinhar(colunas, itens) {
+    const n = colunas.length;
+    const m = itens.length;
+    const par = (i, j) => Math.max(...colunas[i].map((x) => parecidos(x, itens[j])));
+    const t = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+    const pares = Array.from({ length: n }, () => new Array(m));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) {
+      pares[i][j] = par(i, j);
+      t[i][j] = Math.max(t[i + 1][j], t[i][j + 1], pares[i][j] ? pares[i][j] + t[i + 1][j + 1] : 0);
+    }
+    const saida = [];
+    let i = 0;
+    let j = 0;
+    while (i < n || j < m) {
+      if (i < n && j < m && pares[i][j] && t[i][j] === pares[i][j] + t[i + 1][j + 1]) saida.push([...colunas[i++], itens[j++]]);
+      else if (j >= m || (i < n && t[i][j] === t[i + 1][j])) saida.push(colunas[i++]);
+      else saida.push([itens[j++]]);
+    }
+    return saida;
+  }
+
+  function maisVotado(valores) {
+    const votos = new Map();
+    valores.forEach((v) => votos.set(v, (votos.get(v) || 0) + 1));
+    return [...votos].sort((a, b) => b[1] - a[1]).map(([valor, n]) => ({ valor, n }));
+  }
+
+  // Valores possíveis de uma linha do papel, do mais ao menos votado. `null` = a linha não existe.
+  function opcoesDaLinha(coluna, leituras) {
+    const certas = maisVotado(coluna.filter((x) => !x.linha.duvida).map((x) => `${x.linha.qtd}|${x.linha.precoUn}|${x.linha.total}`));
+    const opcoes = certas.map(({ valor, n }) => { const [qtd, precoUn, total] = valor.split('|').map(Number); return { qtd, precoUn, total, n }; });
+    // Cruza o unitário de uma leitura com o total de outra; numa unidade só, os dois são o mesmo número.
+    const incluir = (qtd, precoUn, total) => { if (!opcoes.some((o) => o.qtd === qtd && o.total === total)) opcoes.push({ qtd, precoUn, total, n: 0 }); };
+    const unitarios = new Set(coluna.map((x) => x.linha.precoUn).filter(Boolean));
+    const totais = new Set(coluna.map((x) => x.linha.total).filter(Boolean));
+    for (const qtd of new Set(coluna.map((x) => x.linha.qtd))) {
+      if (qtd === 1) new Set([...unitarios, ...totais]).forEach((v) => incluir(1, v, v));
+      else unitarios.forEach((u) => totais.forEach((t) => { if (fecha(qtd, u, t)) incluir(qtd, u, t); }));
+    }
+    if (coluna.length * 2 <= leituras) opcoes.push({ total: 0, ausente: true, n: leituras - coluna.length });
+    return opcoes.sort((a, b) => b.n - a.n);
+  }
+
+  // Única combinação cuja soma dá o total da nota; null se não há ou se há mais de uma.
+  function combinarPelaSoma(opcoes, total) {
+    if (opcoes.some((o) => !o.length) || opcoes.reduce((n, o) => n * o.length, 1) > 500) return null;
+    const achadas = [];
+    const andar = (i, soma, escolha) => {
+      if (soma > total || achadas.length > 1) return;
+      if (i === opcoes.length) { if (soma === total) achadas.push(escolha); return; }
+      opcoes[i].forEach((o) => andar(i + 1, soma + o.total, [...escolha, o]));
+    };
+    andar(0, 0, []);
+    return achadas.length === 1 ? achadas[0] : null;
+  }
+
+  // Junta várias leituras da MESMA foto. Cada uma erra em lugares diferentes: vale o que a maioria leu
+  // e, no desempate, o que faz a soma dar o total impresso. O resto fica em dúvida.
+  // fechou: tudo lido, sem dúvida, e a soma é a da nota.
+  function interpretarLeituras(textos) {
+    const leituras = textos.map(itensDaNota);
+    const votos = votosDoTotal(textos);
+    let total = totalConfirmado(textos);
+    const somar = (linhas) => linhas.reduce((s, l) => s + (l.total || 0), 0);
+    const datas = maisVotado(textos.map((t) => dadosDaNota(t).data).filter(Boolean));
+    const data = datas.length ? datas[0].valor : null;
+    const pronto = (linhas) => ({ linhas, data, total: total === null && votos.length ? votos[0][0] : total, fechou: total !== null && linhas.length > 0 && !linhas.some((l) => l.duvida) && somar(linhas) === total });
+    if (textos.length < 2) return pronto(interpretarNota(textos[0]));
+
+    const colunas = leituras.slice(1).reduce(alinhar, leituras[0].map((x) => [x]));
+    const opcoes = colunas.map((c) => opcoesDaLinha(c, textos.length));
+    const primeira = opcoes.map((o) => (o.length && o[0].n > (o[1] ? o[1].n : 0) ? o[0] : null));
+    // Itens e total são lidos em lugares diferentes do papel: se combinam, um confirma o outro.
+    const soma = primeira.every(Boolean) ? primeira.reduce((s, o) => s + o.total, 0) : null;
+    const bate = soma !== null && votos.some(([v]) => v === soma);
+    if (bate) total = soma;
+    // Senão, a soma só decide as linhas sem leitura clara; nunca troca um valor que duas leituras viram.
+    const pelaSoma = bate ? primeira : total === null ? null : combinarPelaSoma(opcoes.map((o, i) => (primeira[i] && !primeira[i].ausente && primeira[i].n > 1 ? [primeira[i]] : o)), total);
+
+    const itens = [];
+    colunas.forEach((coluna, i) => {
+      let o = pelaSoma ? pelaSoma[i] : primeira[i];
+      if (o && o.ausente) {
+        if (pelaSoma) return;
+        o = null; // sem a soma para confirmar que é sujeira, fica para o usuário decidir
+      }
+      const uns = maisVotado(coluna.filter((x) => !x.unIncerta).map((x) => x.linha.un));
+      const codigos = maisVotado(coluna.map((x) => x.codigo).filter(Boolean));
+      const linha = { nome: '', qtd: 1, un: uns.length ? uns[0].valor : coluna[0].linha.un, precoUn: null, total: null };
+      if (o) Object.assign(linha, { qtd: o.qtd, precoUn: o.precoUn, total: o.total });
+      else {
+        const d = coluna.find((x) => x.linha.total !== null) || coluna[0];
+        Object.assign(linha, { qtd: d.linha.qtd, precoUn: d.linha.precoUn, total: d.linha.total });
+      }
+      // sem a soma para confirmar, o que só uma leitura viu precisa de conferência
+      const fraca = !pelaSoma && (!o || o.n < 2);
+      if (fraca || !uns.length || (uns[1] && uns[1].n === uns[0].n)) linha.duvida = true;
+      itens.push({ codigo: codigos.length ? codigos[0].valor : '', nomes: coluna.map((x) => x.linha.nome), linha });
+    });
+    // O mesmo código em várias linhas é o mesmo produto: o nome é votado com todas elas.
+    for (const x of itens) {
+      const nomes = itens.filter((y) => y === x || (x.codigo && y.codigo === x.codigo)).flatMap((y) => y.nomes);
+      const longe = (a) => nomes.reduce((s, b) => s + distancia(a, b), 0);
+      x.linha.nome = maisVotado(nomes).sort((a, b) => b.n - a.n || longe(a.valor) - longe(b.valor))[0].valor;
+    }
+    return pronto(juntarIguais(itens).map((x) => x.linha));
+  }
+
+  function itensDaNota(texto) {
     if (typeof texto !== 'string') return [];
     const fichasSefaz = [];
     const linhas = texto.normalize('NFC')
@@ -832,6 +994,12 @@
       .split(/\n+/);
     const itens = [];
     let pendente = null; // nome lido, à espera da linha de quantidade e valor
+    let acabou = false; // já passou do total: dali em diante não há produtos
+    // Código e nome lidos, mas nenhum valor: aparece em dúvida, em vez de sumir.
+    const semValor = () => {
+      if (acabou || !pendente || !pendente.codigo || !pendente.nome || pendente.valor !== null || !itens.length) return;
+      itens.push({ numero: pendente.numero, codigo: pendente.codigo === true ? '' : pendente.codigo, unIncerta: false, linha: { nome: pendente.nome, ...{ qtd: 1, un: pendente.un || 'un', precoUn: null, total: null, duvida: true } } });
+    };
     let aberto = null; // item sem total impresso: a linha seguinte pode trazê-lo
 
     const fechar = (detalhe, nome) => {
@@ -874,6 +1042,8 @@
         }
       }
       if (IGNORAR.test(k)) {
+        semValor();
+        if (/^\W*(?:sub ?-?total|valor total|total|valor a pagar)\b/.test(k) && itens.length) acabou = true;
         pendente = null;
         continue;
       }
@@ -887,13 +1057,14 @@
       const m = comX || SEM_X.exec(linha);
       if (m) {
         const antes = lerNomeNota(m[1]);
-        const nome = antes.nome ? antes : /\p{L}/u.test(m[1]) ? null : pendente;
+        const nome = antes.nome ? antes : /\p{L}{2}/u.test(m[1]) ? null : pendente;
         fechar(montarDetalhe(m[2], m[3], m[4], m[5], !comX, nome && nome.un), nome);
         continue;
       }
       const nome = lerNomeNota(linha);
       if (nome.nome) {
         const continua = pendente && pendente.comCodigo && !pendente.juntou && pendente.un === undefined && !nome.codigo && pendente.valor === null;
+        if (!continua && nome.codigo) semValor();
         pendente = continua ? { ...pendente, nome: pendente.nome + ' ' + nome.nome, valor: nome.valor, juntou: true } : { ...nome, comCodigo: !!nome.codigo };
       } else if (pendente && pendente.un !== undefined && /\d/.test(linha) && !/-\s*\d/.test(linha)) {
         fechar(detalheIlegivel(linha, pendente.un), pendente);
@@ -901,9 +1072,7 @@
         pendente = null; // linha ilegível: não emprestar o nome anterior ao próximo preço
       }
     }
-    resolverPelaSoma(itens.map((x) => x.linha), dadosDaNota(texto).total);
-    itens.forEach((x) => { if (x.unIncerta) x.linha.duvida = true; });
-    return juntarIguais(itens).map((x) => x.linha);
+    return itens;
   }
 
   // total: a soma dos itens, antes de descontos. aPagar: o que foi cobrado.
@@ -1063,8 +1232,9 @@
     }
     const apelidos = Object.fromEntries(Object.entries(o.apelidos)
       .filter(([a, alvo]) => chave(a) && typeof alvo === 'string' && mapa.has(alvo)).map(([a, alvo]) => [chave(a), alvo]));
+    const cor = ehObjeto(o.cfg) && CORES.includes(o.cfg.cor) ? o.cfg.cor : null;
     const tema = ehObjeto(o.cfg) && TEMAS.includes(o.cfg.tema) ? o.cfg.tema : 'auto';
-    return { v: 1, ...normalizarListas(o, hoje), historico, catalogo: Object.fromEntries(mapa), apelidos, mercados: Object.fromEntries(nomesMercado), cfg: { tema } };
+    return { v: 1, ...normalizarListas(o, hoje), historico, catalogo: Object.fromEntries(mapa), apelidos, mercados: Object.fromEntries(nomesMercado), cfg: { tema, ...(cor && { cor }) } };
   }
 
   // ---------- dinheiro ----------
@@ -1090,7 +1260,7 @@
   const Mercado = Object.freeze({
     CORREDORES, UNIDADES, novoEstado, normalizar, chave, adivinharCorredor, interpretar, adicionar, editar, alternar, remover,
     porCorredor, resumo, estimar, finalizar, sugestoes, criarProduto, editarProduto, removerProduto, apagarProdutos, devolverProdutos, produtos, marcarProduto,
-    interpretarNota, dadosDaNota, casarNota, importarNota, lerPreco, fmt,
+    interpretarNota, interpretarLeituras, dadosDaNota, casarNota, importarNota, lerPreco, fmt,
     mercados, renomearMercado, removerMercado, compararProduto, compararLista, acharMercado,
     novaLista, abrirLista, fecharLista, renomearLista, apagarLista, apagarCompra, devolverLista, devolverCompra, usarDeNovo, minhasListas,
   });

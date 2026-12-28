@@ -172,6 +172,82 @@ test('editarProduto e removerProduto', () => {
   assert.equal(M.removerProduto(e, 'constructor'), e);
 });
 
+test('código de barras com barra ou colchete no meio não gruda no nome', () => {
+  for (const cod of ['7891478/62961', '789717/7130416', '7893213026821]1', '78947//79264/6']) {
+    const [x] = M.interpretarNota(`${cod} IOGURTE MORANGO 170G\n  2 UN x 3,00   6,00`);
+    assert.deepEqual([x.nome, x.total], ['IOGURTE MORANGO 170G', 600], cod);
+  }
+  // o nº do item mal lido, antes do código de 13 números, também sai
+  for (const n of ['8011', 'OO5']) assert.equal(M.interpretarNota(`${n} 7890970457729 ARROZ BRANCO\n  2 UN x 3,00   6,00`)[0].nome, 'ARROZ BRANCO');
+  for (const cod of ['J4321', 'TB96444934457']) assert.equal(M.interpretarNota(`${cod} ARROZ BRANCO\n  2 UN x 3,00   6,00`)[0].nome, 'ARROZ BRANCO');
+  assert.equal(M.interpretarNota('CREAM 1/2 SAL\n  2 UN x 3,00   6,00')[0].nome, 'CREAM 1/2 SAL');
+});
+
+// Leituras fictícias da mesma nota de três linhas por item; `troca` são os erros de cada uma.
+const leitura = (...troca) => troca.reduce((t, [de, para]) => { assert.ok(t.includes(de), de); return t.replace(de, para); },
+  `Data: 10/03/2026 09:00
+11111 ARROZ BRANCO
+UN
+1,000   R$ 31,99   R$ 31,99
+22222 LEITE BOM
+UN
+1,000   R$ 7,29   R$ 7,29
+22222 LEITE BOM
+UN
+1,000   R$ 7,29   R$ 7,29
+33333 UVA PASSA
+KG
+0,500   R$ 10,00   R$ 5,00
+Valor Total R$ 51,57
+Valor a Pagar R$ 51,57`);
+const BOA = [['ARROZ BRANCO', 1, 3199], ['LEITE BOM', 2, 1458], ['UVA PASSA', 0.5, 500]];
+const resumir = (r) => r.linhas.map((l) => [l.nome, l.qtd, l.total]);
+
+test('interpretarLeituras: uma leitura boa basta', () => {
+  const r = M.interpretarLeituras([leitura()]);
+  assert.deepEqual([resumir(r), r.total, r.fechou, r.data], [BOA, 5157, true, '2026-03-10']);
+  assert.deepEqual(M.interpretarLeituras(['nada aqui']), { linhas: [], data: null, total: null, fechou: false });
+});
+
+test('interpretarLeituras: uma leitura corrige a outra', () => {
+  const a = leitura(['R$ 31,99   R$ 31,99', 'R$ 31,39   R$ 31,89']);
+  const b = leitura(['0,500   R$ 10,00', 'O,5OO   R$ 1D,00'], ['LEITE BOM', 'LETTE BOM']);
+  assert.equal(M.interpretarLeituras([a]).fechou, false);
+  const r = M.interpretarLeituras([a, b]);
+  assert.deepEqual([resumir(r), r.fechou], [BOA, true]);
+});
+
+test('interpretarLeituras: total mal lido não muda o valor de um item', () => {
+  // o 9 lido como 8 no total e num item: a soma "fecharia" com 1 centavo a menos
+  const ruim = leitura(['R$ 31,99   R$ 31,99', 'R$ 31,99   R$ 31,98'], ['Total R$ 51,57', 'Total R$ 51,56']);
+  assert.equal(M.interpretarNota(ruim)[0].duvida, true);
+  const r = M.interpretarLeituras([ruim, ruim]);
+  assert.equal(r.fechou, false);
+  assert.equal(r.linhas[0].duvida, true);
+  const s = M.interpretarLeituras([ruim, leitura()]);
+  assert.deepEqual([resumir(s), s.total, s.fechou], [BOA, 5157, true]);
+});
+
+test('interpretarLeituras: linha perdida volta e sujeira não entra calada', () => {
+  const semUva = leitura(['33333 UVA PASSA\nKG\n0,500   R$ 10,00   R$ 5,00\n', '']);
+  assert.deepEqual(resumir(M.interpretarLeituras([semUva, leitura()])), BOA);
+  const sujeira = leitura(['Valor Total', '44444 COISA RUIM\nUN\n1,000   R$ 9,00   R$ 9,00\nValor Total']);
+  assert.deepEqual(resumir(M.interpretarLeituras([sujeira, leitura()])), BOA);
+  // sem total para tirar a prova, o que só uma leitura viu fica marcado
+  const semTotal = (t) => t.replace(/Valor.*$/gm, '');
+  const r = M.interpretarLeituras([sujeira, leitura(), leitura()].map(semTotal));
+  assert.deepEqual([r.fechou, r.linhas.map((l) => !!l.duvida)], [false, [false, false, false, true]]);
+});
+
+test('sujeira na beirada e valor ilegível não fazem o produto sumir', () => {
+  for (const [a, b, c] of [['| ', '| ', '| '], ['| ', '', ''], ['À ', "' ", 'h '], ['— ', 'b ', "' "]]) {
+    const [x] = M.interpretarNota(`${a}7770 SUCO BOM 240G\n${b}UN\n${c}1,000   R$ 3.19   R$ 3,19`);
+    assert.deepEqual([x.nome, x.un, x.total, x.duvida], ['SUCO BOM 240G', 'un', 319, undefined], a);
+  }
+  const l = M.interpretarNota(leitura(['33333 UVA PASSA\nKG\n0,500   R$ 10,00   R$ 5,00', '33333 UVA PASSA\nKG']));
+  assert.deepEqual(l[2], { nome: 'UVA PASSA', qtd: 1, un: 'kg', precoUn: null, total: null, duvida: true });
+});
+
 test('apagarProdutos e devolverProdutos', () => {
   const e = encadear(M.novoEstado(), (s) => M.criarProduto(s, { nome: 'Pão', preco: 100, data: DATA }), (s) => M.importarNota(s, [linhaNota()], { registrarCompra: true, data: DATA, id: 'h', mercado: 'Alfa' }), (s) => M.marcarProduto(s, 'leite', () => 'x'));
   const vazio = congelar(M.apagarProdutos(e));
