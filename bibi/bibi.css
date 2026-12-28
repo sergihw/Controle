@@ -1,6 +1,6 @@
 /* Modo Bibi: cerejeira, flores, Bento e enfeites */
 .n3[hidden],.n3fx[hidden]{display:none!important}
-.bibi .n3aura,.n3.bibi .n3aura{background:radial-gradient(closest-side,#ffffffd9,#ffd0e2a6 55%,#ffd0e200)}
+.n3halo.bibi .n3aura{background:radial-gradient(closest-side,#ffffffd9,#ffd0e2a6 55%,#ffd0e200)}
 .n3sombra{left:-50px;bottom:-9px;width:100px;height:18px;background:radial-gradient(closest-side,#0a0416d9,#0a041699 45%,#0a041600)}
 .n3.bibi .n3sombra{background:radial-gradient(closest-side,#7a1f47b8,#7a1f4775 45%,#7a1f4700)}
 .n3.bibi .n3vela{left:-124px;width:50px;height:55px;background-image:url(abajur.webp)}

@@ -27,7 +27,7 @@ window.BibiPerso={
   const beijo=async W=>{await pose('kiss',W);for(let i=0;i<4;i++)solta('heart',-34+i*4,82+i*3,{dx:R(-60,-10),dy:R(-95,-60),s:14+i*4,r:R(-20,20),d:180+i*190,ms:1900});await W(2300)};
   const abraco=async W=>{if(!chico||!chico.livre()){await pose('love',W);coracoes(4);await W(2000);return}
    await pose('happy',W);fala(pick(['Vem cá, Bento!','Beeento!','Cadê meu gatinho?']),1700);const ok=await chico.vem(()=>st.x,W);if(!ok){await W(600);return}
-   try{chico.some(true);await pose('hug',W);coracoes(4);chico.ronrona(st.x);await W(2600);coracoes(4);await W(2600)}finally{chico.some(false,st.x)}
+   try{chico.some(true);await pose('hug',W);coracoes(4);chico.ronrona(st.x);/* espera em passos curtos: se ela for interrompida, o Bento reaparece na hora */for(let i=0;i<52;i++){if(i===26)coracoes(4);await W(100)}}finally{chico.some(false,st.x)}
    await pose('love',W);await W(1300)};
   return{tira:['morceguinho'],
    ACOES:{beijo:[2,beijo],abraco:[3,abraco],briga:[2,async W=>{if(!chico||!chico.livre()){await pose('laugh',W);await W(1300);return}await pose('look',W);fala(pick(['Bento, sai de cima da fatura!','Bento, desce daí!','Bento, larga essa moeda!']));await W(1500);chico.pula();await W(1100);await pose('laugh',W);await W(1500)}]},
@@ -66,7 +66,7 @@ window.ChicoV1=function({calma}){
  const solto=(cls,txt,x0,y0,k,ms)=>{if(calma||!lig||!mostra)return;const e=document.createElement('i');e.className='chf '+cls;e.textContent=txt||'';e.style.left=x0+'px';e.style.bottom=y0+'px';el.append(e);e.animate(k,{duration:ms,easing:'ease-out',fill:'both'}).onfinish=()=>e.remove()};
  const zz=()=>solto('zz','',LG*.55,AL*.8,[{transform:'scale(.3)',opacity:0},{transform:'translate(6px,-14px) scale(.9)',opacity:1,offset:.3},{transform:'translate(18px,-46px) scale(1.1) rotate(14deg)',opacity:0}],2300);
  const cor=()=>solto('co','',LG*.5+R(-14,14),AL*.8,[{transform:'scale(.2)',opacity:0},{transform:'translateY(-14px) scale(1.15)',opacity:1,offset:.25},{transform:`translate(${R(-14,14)}px,-52px) scale(.9)`,opacity:0}],1300);
- let tMi=0;const diz=(t,ms=1500)=>{mi.textContent=t;mi.hidden=false;clearTimeout(tMi);tMi=setTimeout(()=>mi.hidden=true,ms)};
+ let tMi=0;const diz=(t,ms=1500)=>{mi.textContent=t;mi.hidden=false;const m=mi.offsetWidth/2+8;mi.style.left=Math.max(m-x,Math.min(innerWidth-m-x,LG/2))+'px';clearTimeout(tMi);tMi=setTimeout(()=>mi.hidden=true,ms)};
  el.addEventListener('click',()=>{if(sumido)return;if(modo==='caixa'){diz(pick(['Mrrr...','Zzz... miau?','Prrr...']));cor();if(!noite)vai('estica',1500);return}diz(pick(['Miau!','Miaaau!','Prrrr...','Mrrau?']));cor();setTimeout(cor,180);va=250;alt=.1;if(meta===null)vai('senta',2600)});
  const api={
   on(v){if(v===lig)return;lig=v;el.hidden=bor.hidden=!v||!mostra;cancelAnimationFrame(raf);meta=null;sumido=false;el.style.visibility='';if(v){const[a]=lim();x=a+24;if(calma){quadro(16);el.style.transform=`translate3d(${x}px,0,0)`;bor.hidden=true}else{vai('senta',2500);raf=requestAnimationFrame(laco)}}},
@@ -74,7 +74,7 @@ window.ChicoV1=function({calma}){
   noite(v){if(v===noite)return;noite=v;if(!lig||calma||sumido||meta!==null)return;if(v)escolhe();else if(modo==='caixa')vai('estica',1700)},
   livre:()=>lig&&mostra&&!calma&&!sumido&&meta===null&&!noite,
   /* corre até a Bibi; devolve false se não der tempo */
-  async vem(f,W){meta=f;vai('anda',1e9);try{for(let i=0;i<220;i++){await W(30);if(Math.abs(alvo-x)<3)return true}return false}finally{meta=null;if(modo==='anda')vai('senta',1500)}},
+  async vem(f,W){meta=f;alvo=1e9;vai('anda',1e9);try{for(let i=0;i<220;i++){await W(30);if(Math.abs(alvo-x)<3)return true}return false}finally{meta=null;if(modo==='anda')vai('senta',1500)}},
   some(v,px){if(v===sumido)return;sumido=v;el.style.visibility=v?'hidden':'';if(!v){const[a,b]=lim();if(px!==undefined)x=Math.max(a,Math.min(b,px-LG*.5-60));vai('senta',noite?900:2600)}},
   ronrona(){},pula(){va=300;alt=.1;diz('Miau!',1100)},
   acao(k){if(!lig)return;if(k==='caixa')vai('caixa',7000);if(k==='anda'){modo='senta';const[a,b]=lim();alvo=x>(a+b)/2?a+10:(a+b)/2+40;rapido=1;vai('anda',1e9)}if(k==='lambe')vai('lambe',3500);if(k==='estica')vai('estica',1800)},
