@@ -94,8 +94,11 @@ h1{flex:1;font:600 clamp(24px,7.7vw,30px)/1.25 var(--numero);letter-spacing:-.02
 [data-corredor]{--c:light-dark(var(--k),color-mix(in srgb,var(--k) 52%,#fff))}
 [data-corredor=Hortifruti]{--k:#c8452f}[data-corredor=Carnes]{--k:#a8324a}[data-corredor^=Frios]{--k:#8a5e00}[data-corredor=Padaria]{--k:#96521f}[data-corredor=Mercearia]{--k:#8a4fa0}[data-corredor=Bebidas]{--k:#2c6fb3}
 [data-corredor=Congelados]{--k:#1f83a6}[data-corredor=Limpeza]{--k:#4457c0}[data-corredor=Higiene]{--k:#c24b86}[data-corredor=Pet]{--k:#8a6148}[data-corredor=Outros]{--k:#6a6570}
-.selo{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent)}
-.selo svg{width:19px;height:19px}
+.selo{flex:none;width:36px;height:36px;display:block;object-fit:contain}
+.arte{display:block;width:min(42vw,170px);height:auto;margin:0 auto 18px;animation:chega .8s var(--mola) backwards,balanca 5s ease-in-out .8s infinite;transform-origin:50% 96%}
+#p-lixeira .arte{width:130px}#p-lixeira .arte+.ajuda{text-align:center}
+.arte[hidden]+.ajuda{text-align:left!important}
+.vazio:has(.arte){padding-top:6vh}
 .corredor h2{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600;line-height:1.3;color:var(--c);margin-bottom:2px}
 .grupo{list-style:none;margin:0;padding:0}
 .item{display:flex;align-items:stretch;position:relative;background:var(--bg);list-style:none}
@@ -128,8 +131,9 @@ h1{flex:1;font:600 clamp(24px,7.7vw,30px)/1.25 var(--numero);letter-spacing:-.02
 .pingo{position:fixed;z-index:8;width:16px;height:16px;margin:-8px;pointer-events:none}
 .pingo i{display:block;width:100%;height:100%;border-radius:50%;background:var(--c,var(--ac));box-shadow:0 0 0 2px #fff}
 /* Moedas que caem ao finalizar a compra. */
-.moeda{position:fixed;z-index:8;width:26px;height:26px;margin:-13px;pointer-events:none}
-.moeda i{display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4 0 12%,#f2c14e 38%,#b97a17 100%);box-shadow:inset 0 0 0 3px #d99a2b,inset 0 0 0 4px #8f5a0c55}
+.moeda{position:fixed;z-index:8;width:34px;height:34px;margin:-17px;pointer-events:none}
+.moeda i{display:block;width:100%;height:100%;background:url(img-moeda.webp) center/contain no-repeat}
+.bau{position:fixed;z-index:7;left:50%;top:44%;width:190px;height:190px;margin:-95px;pointer-events:none}
 .saindo{position:fixed;z-index:1;pointer-events:none;overflow:hidden;inset:0}
 .fantasma{position:fixed;z-index:2;margin:0;pointer-events:none}
 .preco{flex:none;min-width:56px;max-width:45%;padding:0 0 0 12px;display:grid;align-content:center;justify-items:end;text-align:right;font-weight:400}
@@ -153,7 +157,7 @@ h1{flex:1;font:600 clamp(24px,7.7vw,30px)/1.25 var(--numero);letter-spacing:-.02
 .abertas .linha-lista>div{display:grid}
 .abertas .linha-lista b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .abertas .linha-lista>svg{width:18px;height:18px;color:var(--mut);transform:rotate(-90deg)}
-.abertas .selo{width:42px;height:42px;--c:var(--ac)}.abertas .selo svg{width:24px;height:24px}
+.abertas .selo{width:52px;height:52px}
 .abertas strong{font-weight:600}
 .linha{display:flex;align-items:center}
 .linha button{background:none;border-radius:0;text-align:left}
@@ -371,5 +375,5 @@ progress::-webkit-progress-value{background:var(--ink)}
   *,*::before,*::after{transition-duration:.01ms!important}
   dialog[open] .painel,dialog[open]::before,.aviso>div,.abas,.abas #desfazer{animation:veu .12s}
   html:has(dialog[open]) .folha{transform:none}
-  .sacola{animation:none}
+  .sacola,.arte{animation:none}
 }

@@ -24,8 +24,9 @@ function icone(nome) {
   s.append(u);
   return s;
 }
-/* "Frios e laticínios" -> c-frios */
-const selo = corredor => { const s = icone('x'); s.firstChild.setAttribute('href', '#c-' + corredor.split(' ')[0].toLowerCase()); return el('span', { class: 'selo' }, s); };
+/* "Frios e laticínios" -> img-frios.webp */
+const figura = nome => el('img', { class: 'selo', src: 'img-' + nome + '.webp', width: '144', height: '144', alt: '' });
+const selo = corredor => figura(corredor.split(' ')[0].toLowerCase());
 const opcoes = lista => lista.map(x => el('option', { value: x }, x));
 
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
@@ -303,23 +304,32 @@ for (const d of document.querySelectorAll('dialog')) {
   h.addEventListener('touchend', solta);
   h.addEventListener('touchcancel', solta);
 }
-/* Compra finalizada: moedas saltam do topo e caem na aba Histórico, onde a compra foi guardada. */
+/* Compra finalizada: as moedas caem dentro de um baú, que depois vai para a aba Histórico. */
 function moedas(alvo) {
   if (calmo.matches || !alvo?.getClientRects().length) return;
-  const b = alvo.getBoundingClientRect(), x = innerWidth / 2, y = 90;
+  const b = document.createElement('img');
+  b.className = 'bau';
+  b.src = 'img-bau.webp';
+  b.alt = '';
+  document.body.append(b);
+  const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * 0.45, h = alvo.getBoundingClientRect();
+  anima(b, { transform: ['translateY(60px) scale(.2)', 'none'], opacity: [0, 1] }, 520, MOLA);
   for (let k = 0; k < 14; k++) {
-    const m = document.createElement('div'), i = document.createElement('i'), espera = k * 45, abre = (Math.random() - 0.5) * innerWidth * 0.8, dx = b.left + b.width / 2 - x, dy = b.top + b.height / 2 - y;
+    const m = document.createElement('div'), i = document.createElement('i'), espera = 180 + k * 60, dx = (Math.random() - 0.5) * innerWidth * 0.7;
     m.className = 'moeda';
     m.style.left = x + 'px';
     m.style.top = y + 'px';
     m.append(i);
     document.body.append(m);
-    anima(m, [{ transform: 'translateX(0)', easing: 'ease-out' }, { transform: `translateX(${abre}px)`, offset: 0.45, easing: 'ease-in' }, { transform: `translateX(${dx}px)` }], 1050, 'linear', espera);
-    /* Gira como moeda enquanto sobe e cai. */
-    i.animate([{ transform: 'translateY(0) scaleX(1) scale(.4)', opacity: 0, easing: 'cubic-bezier(.2,.7,.5,1)' }, { transform: `translateY(${-30 - Math.random() * 40}px) scaleX(.15) scale(1)`, opacity: 1, offset: 0.25, easing: 'cubic-bezier(.4,0,.9,.6)' },
-      { transform: `translateY(${dy * 0.55}px) scaleX(1) scale(1)`, offset: 0.7 }, { transform: `translateY(${dy}px) scaleX(.3) scale(.5)`, opacity: 1 }], { duration: 1050, delay: espera, fill: 'backwards' });
-    setTimeout(() => { m.remove(); if (k % 4 === 1) anima(alvo, { transform: ['scale(1.3)', 'none'] }, 420, MOLA); }, espera + 1040);
+    anima(m, { transform: [`translateX(${dx}px)`, `translateX(${dx * 0.15}px)`] }, 620, 'ease-in', espera);
+    /* Gira como moeda enquanto cai. */
+    i.animate([{ transform: `translateY(${-y - 40}px) scaleX(1)`, opacity: 1, easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: `translateY(${-y * 0.3}px) scaleX(.2)`, offset: 0.65 }, { transform: 'translateY(0) scaleX(1)', opacity: 1 }], { duration: 620, delay: espera, fill: 'backwards' });
+    setTimeout(() => { m.remove(); if (k % 3 === 0) anima(b, { transform: ['scale(1.07,.93)', 'none'] }, 300, MOLA); }, espera + 610);
   }
+  setTimeout(() => {
+    b.animate([{ transform: 'none' }, { transform: `translate(${h.left + h.width / 2 - x}px,${h.top + h.height / 2 - r.top - r.height / 2}px) scale(.1)`, opacity: 0.6 }], { duration: 420, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' });
+    setTimeout(() => { b.remove(); anima(alvo, { transform: ['scale(1.4)', 'none'] }, 600, MOLA); }, 420);
+  }, 1850);
 }
 return { antes, depois, contar, esquecer, sair, expandir, moedas };
 })();
@@ -463,7 +473,7 @@ function desenharInicio() {
   $('dica-instalar').hidden = instalado || abertas.length > 0 || estado.historico.length > 0;
   $('minhas-listas').replaceChildren(...(abertas.length ? [el('section', { class: 'abertas' }, el('h2', null, 'Em aberto'), el('ul', { class: 'grupo' }, ...abertas.map(l =>
     el('li', { class: 'linha', 'data-id': l.id }, el('button', { type: 'button', class: 'linha-lista', onclick: () => abrirNaTela(M.abrirLista(estado, l.id)) },
-      el('span', { class: 'selo' }, icone('carro')),
+      figura('carrinho'),
       el('div', null, el('b', null, nomeAberta(l)), l.total > 0 && el('small', null, l.pegos ? l.pegos + ' de ' + plural(l.total, 'item', 'itens') : plural(l.total, 'item', 'itens'))),
       el('strong', null, l.estimado ? dinheiro(l.estimado) : ''), icone('seta'))))))] : []));
 }
@@ -533,6 +543,7 @@ function desenharLixeira() {
     setTimeout(desenharLixeira, 200);
   } }, 'Trazer de volta'));
   const vazia = !x.length && !produtos.length;
+  $('x-arte').hidden = !vazia;
   $('x-estado').textContent = vazia ? 'Nada por aqui. O que você excluir fica guardado por 30 dias.' : 'Tudo fica guardado por 30 dias.';
   $('x-lista').replaceChildren(
     ...produtos.map(k => { const p = velhos.catalogo[k]; return linha(p.nome, p.corredor, () => mudar(M.devolverProdutos(estado, { catalogo: { [k]: p }, apelidos: Object.fromEntries(Object.entries(velhos.apelidos).filter(([, alvo]) => alvo === k)) }))); }),
